@@ -1,0 +1,24 @@
+[package]
+name = "frontend"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+leptos = { workspace = true }
+leptos_router = { workspace = true }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true }
+gloo-net = { workspace = true }
+gloo-timers = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_urlencoded = "0.7"
+common = { path = "../common" }
+console_error_panic_hook = "0.1"
+chrono = { workspace = true }
+futures = "0.3"
+js-sys = "0.3"

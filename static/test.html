@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>WASM Test</title>
+    <style>
+        body { background: #0d1117; color: #f0f6fc; font-family: sans-serif; padding: 20px; }
+        pre { background: #161b22; padding: 10px; border-radius: 8px; overflow: auto; }
+        .success { color: #00ff88; }
+        .error { color: #ff4757; }
+    </style>
+</head>
+<body>
+    <h1>WASM 加载测试</h1>
+    <div id="status">正在加载...</div>
+    <pre id="log"></pre>
+
+    <script type="module">
+        const log = document.getElementById('log');
+        const status = document.getElementById('status');
+
+        function addLog(msg, isError = false) {
+            const line = document.createElement('div');
+            line.className = isError ? 'error' : '';
+            line.textContent = new Date().toISOString().substr(11, 12) + ' ' + msg;
+            log.appendChild(line);
+            console.log(msg);
+        }
+
+        async function test() {
+            try {
+                addLog('1. 开始导入 frontend.js...');
+                const module = await import('./frontend.js');
+                addLog('2. frontend.js 导入成功');
+                addLog('   导出的函数: ' + Object.keys(module).join(', '));
+
+                addLog('3. 调用 init()...');
+                await module.default();
+                addLog('4. WASM 初始化成功!', false);
+
+                status.innerHTML = '<span class="success">✓ WASM 加载成功!</span>';
+                addLog('5. 检查 DOM...');
+                setTimeout(() => {
+                    addLog('   body children: ' + document.body.children.length);
+                    addLog('   body innerHTML length: ' + document.body.innerHTML.length);
+                }, 500);
+
+            } catch (e) {
+                addLog('错误: ' + e.message, true);
+                addLog('Stack: ' + e.stack, true);
+                status.innerHTML = '<span class="error">✗ 加载失败</span>';
+            }
+        }
+
+        test();
+    </script>
+</body>
+</html>

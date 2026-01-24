@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh pr list:*)",
+      "Bash(git -C \"E:\\\\vibecoding\\\\链上神器\" remote -v)",
+      "WebFetch(domain:github.com)",
+      "Bash(cargo check:*)",
+      "Bash(xxd:*)",
+      "Bash(taskkill:*)",
+      "Bash(grep:*)",
+      "Bash(1)",
+      "Bash(curl:*)",
+      "Bash(cargo install:*)",
+      "Bash(rustup target list:*)",
+      "Bash(rustup target add:*)",
+      "Bash(cargo build:*)",
+      "Bash(rustup show:*)",
+      "Bash(rustup override set:*)"
+    ]
+  }
+}

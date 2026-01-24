@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>链上神器 - 智能链上分析工具</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Material Design 3 Fonts: Roboto + Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+    <link data-trunk rel="rust" data-wasm-opt="z" />
+    <style>
+        :root {
+            /* ========================================
+               Material Design 3 - Dark Theme
+               Based on Material You color system
+               ======================================== */
+
+            /* Primary colors - Teal/Cyan palette */
+            --md-primary: #80CBC4;
+            --md-on-primary: #003731;
+            --md-primary-container: #004D46;
+            --md-on-primary-container: #A4F1E8;
+
+            /* Secondary colors - Blue-grey palette */
+            --md-secondary: #B0BEC5;
+            --md-on-secondary: #1C2B30;
+            --md-secondary-container: #334146;
+            --md-on-secondary-container: #CCD9E0;
+
+            /* Tertiary colors - Purple accent */
+            --md-tertiary: #CE93D8;
+            --md-on-tertiary: #3B1D42;
+            --md-tertiary-container: #533459;
+            --md-on-tertiary-container: #F3D9F7;
+
+            /* Error colors */
+            --md-error: #F2B8B5;
+            --md-on-error: #601410;
+            --md-error-container: #8C1D18;
+            --md-on-error-container: #F9DEDC;
+
+            /* Surface colors - Material 3 dark theme */
+            --md-surface: #121212;
+            --md-surface-dim: #0E0E0E;
+            --md-surface-bright: #1E1E1E;
+            --md-surface-container-lowest: #0A0A0A;
+            --md-surface-container-low: #161616;
+            --md-surface-container: #1E1E1E;
+            --md-surface-container-high: #262626;
+            --md-surface-container-highest: #303030;
+            --md-on-surface: #E6E1E5;
+            --md-on-surface-variant: #CAC4D0;
+            --md-outline: #938F99;
+            --md-outline-variant: #49454F;
+
+            /* Inverse colors */
+            --md-inverse-surface: #E6E1E5;
+            --md-inverse-on-surface: #313033;
+            --md-inverse-primary: #006A62;
+
+            /* Semantic colors */
+            --md-success: #81C784;
+            --md-success-container: #1B5E20;
+            --md-warning: #FFD54F;
+            --md-warning-container: #F57F17;
+            --md-info: #64B5F6;
+            --md-info-container: #1565C0;
+
+            /* Legacy variable mapping for compatibility */
+            --bg-primary: var(--md-surface);
+            --bg-secondary: var(--md-surface-container);
+            --bg-tertiary: var(--md-surface-container-high);
+            --bg-glass: rgba(30, 30, 30, 0.85);
+            --bg-glass-hover: rgba(38, 38, 38, 0.95);
+
+            --accent-cyan: var(--md-primary);
+            --accent-green: var(--md-success);
+            --accent-red: var(--md-error);
+            --accent-purple: var(--md-tertiary);
+            --accent-yellow: var(--md-warning);
+            --accent-orange: #FFAB40;
+
+            --text-primary: var(--md-on-surface);
+            --text-secondary: var(--md-on-surface-variant);
+            --text-muted: var(--md-outline);
+
+            --border-default: var(--md-outline-variant);
+            --border-hover: var(--md-outline);
+            --border-accent: var(--md-primary);
+
+            /* Material 3 Elevation shadows */
+            --md-elevation-1: 0 1px 2px rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15);
+            --md-elevation-2: 0 1px 2px rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15);
+            --md-elevation-3: 0 4px 8px 3px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.3);
+            --md-elevation-4: 0 6px 10px 4px rgba(0,0,0,0.15), 0 2px 3px rgba(0,0,0,0.3);
+            --md-elevation-5: 0 8px 12px 6px rgba(0,0,0,0.15), 0 4px 4px rgba(0,0,0,0.3);
+
+            --shadow-sm: var(--md-elevation-1);
+            --shadow-md: var(--md-elevation-2);
+            --shadow-lg: var(--md-elevation-3);
+            --shadow-glow-cyan: 0 0 16px rgba(128, 203, 196, 0.25);
+            --shadow-glow-green: 0 0 16px rgba(129, 199, 132, 0.25);
+            --shadow-glow-purple: 0 0 16px rgba(206, 147, 216, 0.25);
+
+            /* Spacing - Material 3 uses 4px grid */
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 16px;
+            --spacing-lg: 24px;
+            --spacing-xl: 32px;
+            --spacing-2xl: 48px;
+
+            /* Border radius - Material 3 shape system */
+            --md-shape-none: 0;
+            --md-shape-extra-small: 4px;
+            --md-shape-small: 8px;
+            --md-shape-medium: 12px;
+            --md-shape-large: 16px;
+            --md-shape-extra-large: 28px;
+            --md-shape-full: 9999px;
+
+            --radius-sm: var(--md-shape-extra-small);
+            --radius-md: var(--md-shape-small);
+            --radius-lg: var(--md-shape-medium);
+            --radius-xl: var(--md-shape-large);
+            --radius-full: var(--md-shape-full);
+
+            /* Transitions - Material 3 motion */
+            --md-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+            --md-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+            --md-motion-easing-decelerate: cubic-bezier(0, 0, 0, 1);
+            --md-motion-easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
+            --md-motion-duration-short1: 50ms;
+            --md-motion-duration-short2: 100ms;
+            --md-motion-duration-short3: 150ms;
+            --md-motion-duration-short4: 200ms;
+            --md-motion-duration-medium1: 250ms;
+            --md-motion-duration-medium2: 300ms;
+            --md-motion-duration-medium3: 350ms;
+            --md-motion-duration-medium4: 400ms;
+            --md-motion-duration-long1: 450ms;
+            --md-motion-duration-long2: 500ms;
+
+            --transition-fast: var(--md-motion-duration-short3) var(--md-motion-easing-standard);
+            --transition-normal: var(--md-motion-duration-medium1) var(--md-motion-easing-standard);
+            --transition-slow: var(--md-motion-duration-medium3) var(--md-motion-easing-standard);
+
+            /* Layout */
+            --sidebar-width: 256px;
+            --navbar-height: 64px;
+
+            /* Typography scale - Material 3 */
+            --md-typescale-display-large: 57px;
+            --md-typescale-display-medium: 45px;
+            --md-typescale-display-small: 36px;
+            --md-typescale-headline-large: 32px;
+            --md-typescale-headline-medium: 28px;
+            --md-typescale-headline-small: 24px;
+            --md-typescale-title-large: 22px;
+            --md-typescale-title-medium: 16px;
+            --md-typescale-title-small: 14px;
+            --md-typescale-body-large: 16px;
+            --md-typescale-body-medium: 14px;
+            --md-typescale-body-small: 12px;
+            --md-typescale-label-large: 14px;
+            --md-typescale-label-medium: 12px;
+            --md-typescale-label-small: 11px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--md-surface);
+            color: var(--md-on-surface);
+            line-height: 1.5;
+            font-size: var(--md-typescale-body-medium);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        code, pre, .mono {
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+        }
+
+        /* Material Symbols configuration */
+        .material-symbols-outlined {
+            font-variation-settings:
+                'FILL' 0,
+                'wght' 400,
+                'GRAD' 0,
+                'opsz' 24;
+            vertical-align: middle;
+        }
+
+        .material-symbols-outlined.filled {
+            font-variation-settings:
+                'FILL' 1,
+                'wght' 400,
+                'GRAD' 0,
+                'opsz' 24;
+        }
+
+        /* Scrollbar styling - Material 3 style */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--md-outline-variant);
+            border-radius: var(--md-shape-full);
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--md-outline);
+        }
+
+        /* Selection */
+        ::selection {
+            background: var(--md-primary);
+            color: var(--md-on-primary);
+        }
+
+        /* Links - Material 3 style */
+        a {
+            color: var(--md-primary);
+            text-decoration: none;
+            transition: color var(--transition-fast);
+        }
+
+        a:hover {
+            color: var(--md-on-primary-container);
+        }
+
+        /* Focus styles - Material 3 focus ring */
+        :focus-visible {
+            outline: 2px solid var(--md-primary);
+            outline-offset: 2px;
+        }
+
+        /* Material 3 Animations */
+        @keyframes md-ripple {
+            from {
+                transform: scale(0);
+                opacity: 0.4;
+            }
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-16px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes md-progress-indeterminate {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .animate-pulse {
+            animation: pulse 2s var(--md-motion-easing-standard) infinite;
+        }
+
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        .animate-fade-in {
+            animation: fadeIn var(--md-motion-duration-medium2) var(--md-motion-easing-decelerate);
+        }
+
+        .animate-slide-in {
+            animation: slideIn var(--md-motion-duration-medium2) var(--md-motion-easing-decelerate);
+        }
+
+        /* Material 3 Surface styles */
+        .md-surface {
+            background: var(--md-surface);
+        }
+
+        .md-surface-container {
+            background: var(--md-surface-container);
+        }
+
+        .md-surface-container-low {
+            background: var(--md-surface-container-low);
+        }
+
+        .md-surface-container-high {
+            background: var(--md-surface-container-high);
+        }
+
+        .md-surface-container-highest {
+            background: var(--md-surface-container-highest);
+        }
+
+        /* Material 3 Elevation surfaces */
+        .md-elevation-1 {
+            box-shadow: var(--md-elevation-1);
+        }
+
+        .md-elevation-2 {
+            box-shadow: var(--md-elevation-2);
+        }
+
+        .md-elevation-3 {
+            box-shadow: var(--md-elevation-3);
+        }
+
+        /* Legacy glass effect with Material 3 colors */
+        .glass {
+            background: var(--bg-glass);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--md-outline-variant);
+        }
+
+        .glass-hover:hover {
+            background: var(--bg-glass-hover);
+            border-color: var(--md-outline);
+        }
+
+        /* Material 3 Card styles */
+        .md-card {
+            background: var(--md-surface-container);
+            border-radius: var(--md-shape-medium);
+            padding: var(--spacing-md);
+        }
+
+        .md-card-elevated {
+            background: var(--md-surface-container-low);
+            border-radius: var(--md-shape-medium);
+            box-shadow: var(--md-elevation-1);
+            padding: var(--spacing-md);
+        }
+
+        .md-card-filled {
+            background: var(--md-surface-container-highest);
+            border-radius: var(--md-shape-medium);
+            padding: var(--spacing-md);
+        }
+
+        .md-card-outlined {
+            background: var(--md-surface);
+            border: 1px solid var(--md-outline-variant);
+            border-radius: var(--md-shape-medium);
+            padding: var(--spacing-md);
+        }
+
+        /* Material 3 Typography classes */
+        .md-display-large { font-size: var(--md-typescale-display-large); font-weight: 400; line-height: 1.12; }
+        .md-display-medium { font-size: var(--md-typescale-display-medium); font-weight: 400; line-height: 1.16; }
+        .md-display-small { font-size: var(--md-typescale-display-small); font-weight: 400; line-height: 1.22; }
+        .md-headline-large { font-size: var(--md-typescale-headline-large); font-weight: 400; line-height: 1.25; }
+        .md-headline-medium { font-size: var(--md-typescale-headline-medium); font-weight: 400; line-height: 1.29; }
+        .md-headline-small { font-size: var(--md-typescale-headline-small); font-weight: 400; line-height: 1.33; }
+        .md-title-large { font-size: var(--md-typescale-title-large); font-weight: 500; line-height: 1.27; }
+        .md-title-medium { font-size: var(--md-typescale-title-medium); font-weight: 500; line-height: 1.5; letter-spacing: 0.15px; }
+        .md-title-small { font-size: var(--md-typescale-title-small); font-weight: 500; line-height: 1.43; letter-spacing: 0.1px; }
+        .md-body-large { font-size: var(--md-typescale-body-large); font-weight: 400; line-height: 1.5; letter-spacing: 0.5px; }
+        .md-body-medium { font-size: var(--md-typescale-body-medium); font-weight: 400; line-height: 1.43; letter-spacing: 0.25px; }
+        .md-body-small { font-size: var(--md-typescale-body-small); font-weight: 400; line-height: 1.33; letter-spacing: 0.4px; }
+        .md-label-large { font-size: var(--md-typescale-label-large); font-weight: 500; line-height: 1.43; letter-spacing: 0.1px; }
+        .md-label-medium { font-size: var(--md-typescale-label-medium); font-weight: 500; line-height: 1.33; letter-spacing: 0.5px; }
+        .md-label-small { font-size: var(--md-typescale-label-small); font-weight: 500; line-height: 1.45; letter-spacing: 0.5px; }
+
+        /* Utility classes */
+        .truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Material 3 State layers */
+        .md-state-layer {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .md-state-layer::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: currentColor;
+            opacity: 0;
+            transition: opacity var(--transition-fast);
+            pointer-events: none;
+        }
+
+        .md-state-layer:hover::before {
+            opacity: 0.08;
+        }
+
+        .md-state-layer:focus-visible::before {
+            opacity: 0.12;
+        }
+
+        .md-state-layer:active::before {
+            opacity: 0.12;
+        }
+
+        /* Material 3 Ripple effect */
+        .md-ripple {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .md-ripple::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, var(--md-primary) 10%, transparent 10.01%);
+            transform: scale(10);
+            opacity: 0;
+            transition: transform 0.5s, opacity 0.5s;
+            pointer-events: none;
+        }
+
+        .md-ripple:active::after {
+            transform: scale(0);
+            opacity: 0.3;
+            transition: 0s;
+        }
+
+        /* Initial loading state - Material 3 style */
+        #app-loading {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: var(--md-surface);
+            z-index: 9999;
+        }
+
+        #app-loading .logo {
+            font-size: 3rem;
+            margin-bottom: var(--spacing-lg);
+        }
+
+        #app-loading .spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--md-surface-container-highest);
+            border-top-color: var(--md-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        #app-loading .text {
+            margin-top: var(--spacing-md);
+            color: var(--md-on-surface-variant);
+            font-size: var(--md-typescale-body-medium);
+        }
+
+        /* Material 3 Progress indicator */
+        .md-progress-linear {
+            height: 4px;
+            background: var(--md-surface-container-highest);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .md-progress-linear-indeterminate::before {
+            content: '';
+            display: block;
+            height: 100%;
+            width: 50%;
+            background: var(--md-primary);
+            animation: md-progress-indeterminate 1.5s var(--md-motion-easing-standard) infinite;
+        }
+
+        /* ==================== */
+        /* Responsive Design    */
+        /* ==================== */
+
+        /* Tablet (768px - 1024px) */
+        @media (max-width: 1024px) {
+            :root {
+                --sidebar-width: 200px;
+                --spacing-lg: 20px;
+                --spacing-xl: 28px;
+            }
+        }
+
+        /* Mobile (< 768px) */
+        @media (max-width: 768px) {
+            :root {
+                --sidebar-width: 0px;
+                --navbar-height: 56px;
+                --spacing-lg: 16px;
+                --spacing-xl: 24px;
+            }
+
+            /* Hide sidebar on mobile by default */
+            .sidebar {
+                position: fixed;
+                left: -280px;
+                width: 280px;
+                z-index: 1000;
+                transition: left var(--transition-normal);
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            /* Mobile overlay when sidebar is open - Material 3 scrim */
+            .sidebar-overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.32);
+                z-index: 999;
+            }
+
+            .sidebar-overlay.visible {
+                display: block;
+            }
+
+            /* Adjust grid layouts for mobile */
+            .grid-responsive {
+                grid-template-columns: 1fr !important;
+            }
+
+            /* Stack table columns on mobile */
+            .table-responsive {
+                display: block;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            /* Material 3 mobile typography */
+            h1 { font-size: var(--md-typescale-headline-medium) !important; }
+            h2 { font-size: var(--md-typescale-title-large) !important; }
+
+            /* Touch-friendly buttons - Material 3 minimum touch target */
+            button, a.button {
+                min-height: 48px;
+                min-width: 48px;
+            }
+
+            /* Full-width cards on mobile */
+            .card-responsive {
+                width: 100% !important;
+                max-width: none !important;
+            }
+        }
+
+        /* Small mobile (< 480px) */
+        @media (max-width: 480px) {
+            :root {
+                --spacing-md: 12px;
+                --spacing-lg: 14px;
+            }
+
+            body { font-size: var(--md-typescale-body-small); }
+
+            .compact-mobile {
+                padding: var(--spacing-sm) !important;
+            }
+        }
+
+        /* Landscape mobile */
+        @media (max-width: 768px) and (orientation: landscape) {
+            :root {
+                --navbar-height: 48px;
+            }
+        }
+
+        /* Touch device optimizations */
+        @media (hover: none) and (pointer: coarse) {
+            /* Disable hover effects on touch devices */
+            .hover-effect:hover {
+                transform: none !important;
+                box-shadow: none !important;
+            }
+
+            /* Larger touch targets - Material 3 spec */
+            .touch-target {
+                min-height: 48px;
+                min-width: 48px;
+            }
+
+            /* Remove hover states */
+            .md-state-layer:hover::before {
+                opacity: 0;
+            }
+        }
+
+        /* High contrast mode support */
+        @media (prefers-contrast: high) {
+            :root {
+                --md-outline-variant: rgba(255, 255, 255, 0.4);
+                --md-on-surface-variant: #d0d0d0;
+            }
+        }
+
+        /* Reduced motion - Material 3 accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+
+            body {
+                background: white;
+                color: black;
+            }
+        }
+
+        /* ==================== */
+        /* Material 3 Components */
+        /* ==================== */
+
+        /* Filled Button */
+        .md-button-filled {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            height: 40px;
+            padding: 0 24px;
+            background: var(--md-primary);
+            color: var(--md-on-primary);
+            border: none;
+            border-radius: var(--md-shape-full);
+            font-size: var(--md-typescale-label-large);
+            font-weight: 500;
+            letter-spacing: 0.1px;
+            cursor: pointer;
+            transition: box-shadow var(--transition-fast), background var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .md-button-filled:hover {
+            box-shadow: var(--md-elevation-1);
+        }
+
+        .md-button-filled:disabled {
+            background: var(--md-on-surface);
+            color: var(--md-surface);
+            opacity: 0.38;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* Outlined Button */
+        .md-button-outlined {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            height: 40px;
+            padding: 0 24px;
+            background: transparent;
+            color: var(--md-primary);
+            border: 1px solid var(--md-outline);
+            border-radius: var(--md-shape-full);
+            font-size: var(--md-typescale-label-large);
+            font-weight: 500;
+            letter-spacing: 0.1px;
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .md-button-outlined:hover {
+            background: rgba(128, 203, 196, 0.08);
+        }
+
+        /* Text Button */
+        .md-button-text {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            height: 40px;
+            padding: 0 12px;
+            background: transparent;
+            color: var(--md-primary);
+            border: none;
+            border-radius: var(--md-shape-full);
+            font-size: var(--md-typescale-label-large);
+            font-weight: 500;
+            letter-spacing: 0.1px;
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .md-button-text:hover {
+            background: rgba(128, 203, 196, 0.08);
+        }
+
+        /* Tonal Button */
+        .md-button-tonal {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-sm);
+            height: 40px;
+            padding: 0 24px;
+            background: var(--md-secondary-container);
+            color: var(--md-on-secondary-container);
+            border: none;
+            border-radius: var(--md-shape-full);
+            font-size: var(--md-typescale-label-large);
+            font-weight: 500;
+            letter-spacing: 0.1px;
+            cursor: pointer;
+            transition: box-shadow var(--transition-fast);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .md-button-tonal:hover {
+            box-shadow: var(--md-elevation-1);
+        }
+
+        /* FAB - Floating Action Button */
+        .md-fab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            background: var(--md-primary-container);
+            color: var(--md-on-primary-container);
+            border: none;
+            border-radius: var(--md-shape-large);
+            box-shadow: var(--md-elevation-3);
+            cursor: pointer;
+            transition: box-shadow var(--transition-fast);
+        }
+
+        .md-fab:hover {
+            box-shadow: var(--md-elevation-4);
+        }
+
+        .md-fab-small {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--md-shape-medium);
+        }
+
+        /* Chip */
+        .md-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            height: 32px;
+            padding: 0 16px;
+            background: transparent;
+            color: var(--md-on-surface-variant);
+            border: 1px solid var(--md-outline);
+            border-radius: var(--md-shape-small);
+            font-size: var(--md-typescale-label-large);
+            cursor: pointer;
+            transition: background var(--transition-fast);
+        }
+
+        .md-chip:hover {
+            background: rgba(202, 196, 208, 0.08);
+        }
+
+        .md-chip-selected {
+            background: var(--md-secondary-container);
+            color: var(--md-on-secondary-container);
+            border-color: transparent;
+        }
+
+        /* Badge */
+        .md-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            background: var(--md-error);
+            color: var(--md-on-error);
+            border-radius: var(--md-shape-full);
+            font-size: var(--md-typescale-label-small);
+            font-weight: 500;
+        }
+
+        .md-badge-large {
+            min-width: 24px;
+            height: 24px;
+            padding: 0 8px;
+            font-size: var(--md-typescale-label-medium);
+        }
+
+        /* Divider */
+        .md-divider {
+            height: 1px;
+            background: var(--md-outline-variant);
+            margin: var(--spacing-md) 0;
+        }
+
+        /* Navigation Rail */
+        .md-nav-rail {
+            width: 80px;
+            background: var(--md-surface);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: var(--spacing-md) 0;
+            gap: var(--spacing-xs);
+        }
+
+        .md-nav-rail-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: var(--spacing-xs);
+            padding: var(--spacing-sm) var(--spacing-md);
+            color: var(--md-on-surface-variant);
+            border-radius: var(--md-shape-large);
+            cursor: pointer;
+            transition: background var(--transition-fast);
+            width: 56px;
+        }
+
+        .md-nav-rail-item:hover {
+            background: rgba(202, 196, 208, 0.08);
+        }
+
+        .md-nav-rail-item.active {
+            background: var(--md-secondary-container);
+            color: var(--md-on-secondary-container);
+        }
+
+        .md-nav-rail-item .icon {
+            font-size: 24px;
+        }
+
+        .md-nav-rail-item .label {
+            font-size: var(--md-typescale-label-medium);
+        }
+
+        /* Search Bar - Material 3 */
+        .md-search-bar {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            height: 56px;
+            padding: 0 var(--spacing-md);
+            background: var(--md-surface-container-high);
+            border-radius: var(--md-shape-extra-large);
+            transition: box-shadow var(--transition-fast);
+        }
+
+        .md-search-bar:focus-within {
+            box-shadow: var(--md-elevation-2);
+        }
+
+        .md-search-bar input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--md-on-surface);
+            font-size: var(--md-typescale-body-large);
+        }
+
+        .md-search-bar input::placeholder {
+            color: var(--md-on-surface-variant);
+        }
+
+        /* List Item */
+        .md-list-item {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            padding: var(--spacing-sm) var(--spacing-md);
+            min-height: 56px;
+            cursor: pointer;
+            transition: background var(--transition-fast);
+        }
+
+        .md-list-item:hover {
+            background: rgba(230, 225, 229, 0.08);
+        }
+
+        .md-list-item-leading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            color: var(--md-on-surface-variant);
+        }
+
+        .md-list-item-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .md-list-item-headline {
+            font-size: var(--md-typescale-body-large);
+            color: var(--md-on-surface);
+        }
+
+        .md-list-item-supporting {
+            font-size: var(--md-typescale-body-medium);
+            color: var(--md-on-surface-variant);
+        }
+
+        /* Snackbar */
+        .md-snackbar {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            min-height: 48px;
+            padding: var(--spacing-sm) var(--spacing-md);
+            background: var(--md-inverse-surface);
+            color: var(--md-inverse-on-surface);
+            border-radius: var(--md-shape-extra-small);
+            box-shadow: var(--md-elevation-3);
+        }
+
+        .md-snackbar-action {
+            color: var(--md-inverse-primary);
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        /* Dialog */
+        .md-dialog-scrim {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.32);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .md-dialog {
+            background: var(--md-surface-container-high);
+            border-radius: var(--md-shape-extra-large);
+            padding: var(--spacing-lg);
+            min-width: 280px;
+            max-width: 560px;
+            box-shadow: var(--md-elevation-3);
+        }
+
+        .md-dialog-headline {
+            font-size: var(--md-typescale-headline-small);
+            color: var(--md-on-surface);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .md-dialog-content {
+            font-size: var(--md-typescale-body-medium);
+            color: var(--md-on-surface-variant);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .md-dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--spacing-sm);
+        }
+
+        /* Switch */
+        .md-switch {
+            position: relative;
+            width: 52px;
+            height: 32px;
+            background: var(--md-surface-container-highest);
+            border: 2px solid var(--md-outline);
+            border-radius: var(--md-shape-full);
+            cursor: pointer;
+            transition: background var(--transition-fast), border-color var(--transition-fast);
+        }
+
+        .md-switch::before {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            width: 16px;
+            height: 16px;
+            background: var(--md-outline);
+            border-radius: 50%;
+            transition: transform var(--transition-fast), background var(--transition-fast), width var(--transition-fast), height var(--transition-fast);
+        }
+
+        .md-switch.checked {
+            background: var(--md-primary);
+            border-color: var(--md-primary);
+        }
+
+        .md-switch.checked::before {
+            transform: translateX(20px);
+            background: var(--md-on-primary);
+            width: 24px;
+            height: 24px;
+            top: 2px;
+            left: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app-loading">
+        <div class="logo">
+            <span class="material-symbols-outlined" style="font-size: 48px; color: var(--md-primary);">link</span>
+        </div>
+        <div class="spinner"></div>
+        <div class="text">加载中...</div>
+    </div>
+    <script>
+        // Remove loading screen when WASM is ready
+        window.addEventListener('DOMContentLoaded', () => {
+            const loading = document.getElementById('app-loading');
+            if (loading) {
+                setTimeout(() => {
+                    loading.style.opacity = '0';
+                    loading.style.transition = 'opacity var(--md-motion-duration-medium2) var(--md-motion-easing-standard)';
+                    setTimeout(() => loading.remove(), 300);
+                }, 100);
+            }
+        });
+    </script>
+</body>
+</html>
