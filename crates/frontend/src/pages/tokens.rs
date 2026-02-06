@@ -1,9 +1,9 @@
 //! 代币分析页面
 
-use leptos::*;
-use crate::components::layout::PageContainer;
 use crate::components::common::EmptyState;
+use crate::components::layout::PageContainer;
 use crate::state::use_app_state;
+use leptos::*;
 
 /// 代币列表页面
 #[component]

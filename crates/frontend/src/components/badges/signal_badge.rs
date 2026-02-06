@@ -17,6 +17,12 @@ pub fn SignalBadge(
         SignalType::AbnormalFlow => ("⚠️", "异常资金流", "var(--accent-yellow)"),
         SignalType::WhaleActivity => ("🐳", "巨鲸活动", "var(--accent-cyan)"),
         SignalType::TrendingBreakout => ("📈", "趋势突破", "var(--accent-green)"),
+        SignalType::RsiOversoldBuy => ("📊", "RSI超卖买入", "var(--accent-green)"),
+        SignalType::RsiOverboughtSell => ("📊", "RSI超买卖出", "var(--accent-red)"),
+        SignalType::RsiVolumeBuy => ("📊", "RSI量能买入", "var(--accent-green)"),
+        SignalType::RsiVolumeSell => ("📊", "RSI量能卖出", "var(--accent-red)"),
+        SignalType::MarketMakerDetected => ("🎯", "庄家检测", "var(--accent-yellow)"),
+        SignalType::NewSmartMoneyDiscovered => ("🔍", "新聪明钱发现", "var(--accent-purple)"),
     };
 
     view! {

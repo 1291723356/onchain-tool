@@ -51,7 +51,10 @@ impl DiscoveryApi {
     }
 
     /// 获取聪明钱精选
-    pub async fn smart_money_picks(chain: Chain, limit: Option<u32>) -> Result<Vec<NewPair>, ApiError> {
+    pub async fn smart_money_picks(
+        chain: Chain,
+        limit: Option<u32>,
+    ) -> Result<Vec<NewPair>, ApiError> {
         #[derive(Serialize)]
         struct Params {
             chain: String,

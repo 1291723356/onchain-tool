@@ -1,32 +1,48 @@
 //! 代币分析器
 
 use crate::algorithms::{TokenRiskAlgorithm, TokenRiskAnalysis};
-use crate::services::{GmgnService, GrokService};
+use crate::services::{ContractAnalyzer, DataAggregator, GrokService, HoneypotDetector};
 use common::{AiAnalysisResponse, Chain, RiskLevel, Token, TokenFilter};
 use db::Repository;
 use std::sync::Arc;
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 /// 代币分析器
 pub struct TokenAnalyzer {
-    gmgn: Arc<GmgnService>,
+    data_aggregator: Arc<DataAggregator>,
     grok: Option<Arc<GrokService>>,
     repo: Arc<Repository>,
     risk_algo: TokenRiskAlgorithm,
+    honeypot_detector: Option<Arc<HoneypotDetector>>,
+    contract_analyzer: Option<Arc<ContractAnalyzer>>,
 }
 
 impl TokenAnalyzer {
     pub fn new(
-        gmgn: Arc<GmgnService>,
+        data_aggregator: Arc<DataAggregator>,
         grok: Option<Arc<GrokService>>,
         repo: Arc<Repository>,
     ) -> Self {
         Self {
-            gmgn,
+            data_aggregator,
             grok,
             repo,
             risk_algo: TokenRiskAlgorithm::new(),
+            honeypot_detector: None,
+            contract_analyzer: None,
         }
+    }
+
+    /// Set honeypot detector
+    pub fn with_honeypot_detector(mut self, detector: Arc<HoneypotDetector>) -> Self {
+        self.honeypot_detector = Some(detector);
+        self
+    }
+
+    /// Set contract analyzer
+    pub fn with_contract_analyzer(mut self, analyzer: Arc<ContractAnalyzer>) -> Self {
+        self.contract_analyzer = Some(analyzer);
+        self
     }
 
     /// 分析代币
@@ -35,14 +51,62 @@ impl TokenAnalyzer {
         address: &str,
         chain: Chain,
     ) -> anyhow::Result<TokenAnalysisResult> {
-        // 获取代币基本信息
-        let mut token = self.gmgn.get_token_info(address, chain).await?;
+        // 获取代币基本信息 (使用 DataAggregator 自动降级)
+        let (mut token, source) = self.data_aggregator.get_token_info(address, chain).await?;
 
-        // 获取风险分析数据 (这里使用模拟数据，实际应从链上获取)
+        info!(
+            "Token info fetched from {:?} for {} on {}",
+            source, address, chain
+        );
+
+        // 获取风险分析数据
         let risk_analysis = self.fetch_risk_analysis(address, chain).await;
 
         // 计算风险评分
         self.risk_algo.assess_token(&mut token, &risk_analysis);
+
+        // 蜜罐检测 (如果可用)
+        let honeypot_result = if let Some(ref detector) = self.honeypot_detector {
+            match detector.detect(address, chain).await {
+                Ok(result) => {
+                    // 如果是蜜罐，增加风险分数
+                    if result.is_honeypot {
+                        token.risk_score = (token.risk_score + 50.0).min(100.0);
+                        token.risk_level = RiskLevel::from_score(token.risk_score);
+                    }
+                    Some(result)
+                }
+                Err(e) => {
+                    warn!("Honeypot detection failed: {}", e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
+
+        // 合约分析 (如果可用)
+        let contract_result = if let Some(ref analyzer) = self.contract_analyzer {
+            match analyzer.analyze(address, chain).await {
+                Ok(result) => {
+                    // 根据合约风险调整代币风险
+                    if !result.is_renounced {
+                        token.risk_score = (token.risk_score + 10.0).min(100.0);
+                    }
+                    if result.has_mint {
+                        token.risk_score = (token.risk_score + 15.0).min(100.0);
+                    }
+                    token.risk_level = RiskLevel::from_score(token.risk_score);
+                    Some(result)
+                }
+                Err(e) => {
+                    warn!("Contract analysis failed: {}", e);
+                    None
+                }
+            }
+        } else {
+            None
+        };
 
         // 保存到数据库
         self.repo.save_token(&token).await?;
@@ -68,6 +132,8 @@ impl TokenAnalyzer {
         Ok(TokenAnalysisResult {
             token,
             ai_analysis,
+            honeypot_result,
+            contract_result,
         })
     }
 
@@ -84,9 +150,9 @@ impl TokenAnalyzer {
             return Ok(Some(token));
         }
 
-        // 从 API 获取
-        match self.gmgn.get_token_info(address, chain).await {
-            Ok(token) => {
+        // 从 DataAggregator 获取
+        match self.data_aggregator.get_token_info(address, chain).await {
+            Ok((token, _)) => {
                 self.repo.save_token(&token).await?;
                 Ok(Some(token))
             }
@@ -110,9 +176,30 @@ impl TokenAnalyzer {
     }
 
     /// 获取风险分析数据
-    async fn fetch_risk_analysis(&self, _address: &str, _chain: Chain) -> TokenRiskAnalysis {
-        // TODO: 实际应从链上获取这些数据
-        // 这里返回默认值，实际实现需要调用链上数据
+    async fn fetch_risk_analysis(&self, address: &str, chain: Chain) -> TokenRiskAnalysis {
+        // 尝试从合约分析获取数据
+        if let Some(ref analyzer) = self.contract_analyzer {
+            if let Ok(result) = analyzer.analyze(address, chain).await {
+                return TokenRiskAnalysis {
+                    liquidity_usd: 100_000.0, // 默认值，实际应从链上获取
+                    top10_holder_percent: 40.0,
+                    top1_holder_percent: 10.0,
+                    is_verified: result.is_verified,
+                    has_mint_function: result.has_mint,
+                    has_blacklist: result.has_blacklist,
+                    has_trading_cooldown: result.has_cooldown,
+                    has_max_tx_limit: false,
+                    is_proxy: result.is_proxy,
+                    is_renounced: result.is_renounced,
+                    buy_sell_ratio: 1.2,
+                    large_tx_percent: 15.0,
+                    bot_tx_percent: 10.0,
+                    token_age_hours: result.age_hours.unwrap_or(168.0),
+                };
+            }
+        }
+
+        // 返回默认值
         TokenRiskAnalysis {
             liquidity_usd: 100_000.0,
             top10_holder_percent: 40.0,
@@ -132,12 +219,28 @@ impl TokenAnalyzer {
     }
 
     /// 快速风险检查
-    pub async fn quick_risk_check(&self, address: &str, chain: Chain) -> anyhow::Result<QuickRiskResult> {
-        let token = self.gmgn.get_token_info(address, chain).await?;
+    pub async fn quick_risk_check(
+        &self,
+        address: &str,
+        chain: Chain,
+    ) -> anyhow::Result<QuickRiskResult> {
+        let (token, _) = self.data_aggregator.get_token_info(address, chain).await?;
         let risk_analysis = self.fetch_risk_analysis(address, chain).await;
 
-        let (risk_score, risk_factors) = self.risk_algo.calculate_risk_score(&token, &risk_analysis);
+        let (risk_score, risk_factors) =
+            self.risk_algo.calculate_risk_score(&token, &risk_analysis);
         let risk_level = RiskLevel::from_score(risk_score);
+
+        // 添加蜜罐检测结果
+        let is_honeypot = if let Some(ref detector) = self.honeypot_detector {
+            detector
+                .detect(address, chain)
+                .await
+                .map(|r| r.is_honeypot)
+                .unwrap_or(false)
+        } else {
+            false
+        };
 
         Ok(QuickRiskResult {
             address: address.to_string(),
@@ -145,6 +248,7 @@ impl TokenAnalyzer {
             symbol: token.symbol,
             risk_score,
             risk_level,
+            is_honeypot,
             warnings: risk_factors.iter().map(|f| f.name.clone()).collect(),
         })
     }
@@ -156,11 +260,12 @@ impl TokenAnalyzer {
         chain: Chain,
         context: Option<&str>,
     ) -> anyhow::Result<AiAnalysisResponse> {
-        let grok = self.grok.as_ref().ok_or_else(|| {
-            anyhow::anyhow!("Grok AI service not configured")
-        })?;
+        let grok = self
+            .grok
+            .as_ref()
+            .ok_or_else(|| anyhow::anyhow!("Grok AI service not configured"))?;
 
-        let token = self.gmgn.get_token_info(address, chain).await?;
+        let (token, _) = self.data_aggregator.get_token_info(address, chain).await?;
         let analysis = grok.analyze_token(&token, context).await?;
 
         Ok(analysis)
@@ -172,6 +277,8 @@ impl TokenAnalyzer {
 pub struct TokenAnalysisResult {
     pub token: Token,
     pub ai_analysis: Option<AiAnalysisResponse>,
+    pub honeypot_result: Option<crate::services::HoneypotResult>,
+    pub contract_result: Option<crate::services::ContractRiskResult>,
 }
 
 /// 快速风险检查结果
@@ -182,5 +289,6 @@ pub struct QuickRiskResult {
     pub symbol: String,
     pub risk_score: f64,
     pub risk_level: RiskLevel,
+    pub is_honeypot: bool,
     pub warnings: Vec<String>,
 }

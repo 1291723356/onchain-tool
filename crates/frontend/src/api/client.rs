@@ -38,13 +38,10 @@ impl ApiClient {
     pub async fn get<T: DeserializeOwned>(endpoint: &str) -> Result<T, ApiError> {
         let url = format!("{}{}", API_BASE, endpoint);
 
-        let response = Request::get(&url)
-            .send()
-            .await
-            .map_err(|e| ApiError {
-                message: format!("请求失败: {}", e),
-                status: None,
-            })?;
+        let response = Request::get(&url).send().await.map_err(|e| ApiError {
+            message: format!("请求失败: {}", e),
+            status: None,
+        })?;
 
         let status = response.status();
 
@@ -55,13 +52,10 @@ impl ApiClient {
             });
         }
 
-        let api_response: ApiResponse<T> = response
-            .json()
-            .await
-            .map_err(|e| ApiError {
-                message: format!("解析响应失败: {}", e),
-                status: Some(status),
-            })?;
+        let api_response: ApiResponse<T> = response.json().await.map_err(|e| ApiError {
+            message: format!("解析响应失败: {}", e),
+            status: Some(status),
+        })?;
 
         if api_response.success {
             api_response.data.ok_or_else(|| ApiError {
@@ -82,11 +76,10 @@ impl ApiClient {
         params: &P,
     ) -> Result<T, ApiError> {
         // 将参数序列化为查询字符串
-        let query_string = serde_urlencoded::to_string(params)
-            .map_err(|e| ApiError {
-                message: format!("序列化参数失败: {}", e),
-                status: None,
-            })?;
+        let query_string = serde_urlencoded::to_string(params).map_err(|e| ApiError {
+            message: format!("序列化参数失败: {}", e),
+            status: None,
+        })?;
 
         let url = if query_string.is_empty() {
             format!("{}{}", API_BASE, endpoint)
@@ -94,13 +87,10 @@ impl ApiClient {
             format!("{}{}?{}", API_BASE, endpoint, query_string)
         };
 
-        let response = Request::get(&url)
-            .send()
-            .await
-            .map_err(|e| ApiError {
-                message: format!("请求失败: {}", e),
-                status: None,
-            })?;
+        let response = Request::get(&url).send().await.map_err(|e| ApiError {
+            message: format!("请求失败: {}", e),
+            status: None,
+        })?;
 
         let status = response.status();
 
@@ -111,13 +101,10 @@ impl ApiClient {
             });
         }
 
-        let api_response: ApiResponse<T> = response
-            .json()
-            .await
-            .map_err(|e| ApiError {
-                message: format!("解析响应失败: {}", e),
-                status: Some(status),
-            })?;
+        let api_response: ApiResponse<T> = response.json().await.map_err(|e| ApiError {
+            message: format!("解析响应失败: {}", e),
+            status: Some(status),
+        })?;
 
         if api_response.success {
             api_response.data.ok_or_else(|| ApiError {
@@ -161,13 +148,10 @@ impl ApiClient {
             });
         }
 
-        let api_response: ApiResponse<T> = response
-            .json()
-            .await
-            .map_err(|e| ApiError {
-                message: format!("解析响应失败: {}", e),
-                status: Some(status),
-            })?;
+        let api_response: ApiResponse<T> = response.json().await.map_err(|e| ApiError {
+            message: format!("解析响应失败: {}", e),
+            status: Some(status),
+        })?;
 
         if api_response.success {
             api_response.data.ok_or_else(|| ApiError {

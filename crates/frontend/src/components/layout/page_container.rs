@@ -1,4 +1,4 @@
-//! 页面容器
+//! 页面容器组件
 
 use leptos::*;
 
@@ -15,25 +15,12 @@ pub fn PageContainer(
     children: Children,
 ) -> impl IntoView {
     view! {
-        <div style="
-            padding: var(--spacing-lg);
-            max-width: 1600px;
-            margin: 0 auto;
-            animation: fadeIn 0.3s ease-out;
-        ">
+        <div class="page-container">
             // 页面头部
-            <header style="margin-bottom: var(--spacing-xl);">
-                <h1 style="
-                    font-size: 28px;
-                    font-weight: 700;
-                    color: var(--text-primary);
-                    margin-bottom: var(--spacing-xs);
-                ">{title}</h1>
+            <header class="page-header">
+                <h1 class="page-title">{title}</h1>
                 {description.map(|desc| view! {
-                    <p style="
-                        color: var(--text-secondary);
-                        font-size: 14px;
-                    ">{desc}</p>
+                    <p class="page-description">{desc}</p>
                 })}
             </header>
 
@@ -58,18 +45,9 @@ pub fn PageSection(
     children: Children,
 ) -> impl IntoView {
     view! {
-        <section style="margin-bottom: var(--spacing-xl);">
-            <div style="
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                margin-bottom: var(--spacing-md);
-            ">
-                <h2 style="
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: var(--text-primary);
-                ">{title}</h2>
+        <section class="page-section">
+            <div class="section-header">
+                <h2 class="section-title">{title}</h2>
                 {actions.map(|a| view! { <div>{a()}</div> })}
             </div>
             <div>

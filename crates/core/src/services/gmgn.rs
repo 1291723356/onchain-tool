@@ -1,7 +1,7 @@
 //! GMGN API 服务封装
 
 use anyhow::Result;
-use common::{Chain, Token, TrendingToken, WalletAddress, WalletStats, NewPair};
+use common::{Chain, NewPair, Token, TrendingToken, WalletAddress, WalletStats};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -219,18 +219,20 @@ impl GmgnService {
     }
 
     /// 获取趋势代币
-    pub async fn get_trending_tokens(&self, chain: Chain, limit: u32) -> Result<Vec<TrendingToken>> {
+    pub async fn get_trending_tokens(
+        &self,
+        chain: Chain,
+        limit: u32,
+    ) -> Result<Vec<TrendingToken>> {
         let chain_str = chain_path(&chain);
-        let url = self.build_url(&format!(
-            "/defi/quotation/v1/rank/{}/swaps/1h",
-            chain_str
-        ));
+        let url = self.build_url(&format!("/defi/quotation/v1/rank/{}/swaps/1h", chain_str));
 
         debug!("Fetching trending tokens: {}", url);
 
         self.execute_with_retry(
             || async {
-                let request = self.client
+                let request = self
+                    .client
                     .get(&url)
                     .query(&[("limit", &limit.to_string())]);
                 let request = self.add_browser_headers(request);
@@ -240,7 +242,7 @@ impl GmgnService {
                 if !response.status().is_success() {
                     let status = response.status();
                     warn!("GMGN trending API error: {}", status);
-                    return Ok(Vec::new());
+                    return Err(anyhow::anyhow!("GMGN API error: {}", status));
                 }
 
                 let data: GmgnTrendingResponse = response.json().await?;
@@ -268,7 +270,8 @@ impl GmgnService {
 
         self.execute_with_retry(
             || async {
-                let request = self.client
+                let request = self
+                    .client
                     .get(&url)
                     .query(&[("limit", &limit.to_string())]);
                 let request = self.add_browser_headers(request);
@@ -278,7 +281,7 @@ impl GmgnService {
                 if !response.status().is_success() {
                     let status = response.status();
                     warn!("GMGN trending API error: {}", status);
-                    return Ok(Vec::new());
+                    return Err(anyhow::anyhow!("GMGN API error: {}", status));
                 }
 
                 let data: GmgnTrendingResponse = response.json().await?;
@@ -292,16 +295,14 @@ impl GmgnService {
     /// 获取新交易对
     pub async fn get_new_pairs(&self, chain: Chain, limit: u32) -> Result<Vec<NewPair>> {
         let chain_str = chain_path(&chain);
-        let url = self.build_url(&format!(
-            "/defi/quotation/v1/pairs/{}/new_pairs",
-            chain_str
-        ));
+        let url = self.build_url(&format!("/defi/quotation/v1/pairs/{}/new_pairs", chain_str));
 
         debug!("Fetching new pairs: {}", url);
 
         self.execute_with_retry(
             || async {
-                let request = self.client
+                let request = self
+                    .client
                     .get(&url)
                     .query(&[("limit", &limit.to_string())]);
                 let request = self.add_browser_headers(request);
@@ -323,7 +324,11 @@ impl GmgnService {
     }
 
     /// 获取钱包持仓
-    pub async fn get_wallet_holdings(&self, address: &str, chain: Chain) -> Result<Vec<common::TokenHolding>> {
+    pub async fn get_wallet_holdings(
+        &self,
+        address: &str,
+        chain: Chain,
+    ) -> Result<Vec<common::TokenHolding>> {
         let chain_str = chain_path(&chain);
         let url = self.build_url(&format!(
             "/defi/quotation/v1/wallet/{}/{}/holdings",
@@ -356,16 +361,14 @@ impl GmgnService {
     /// 获取 Pump.Fun 代币列表
     pub async fn get_pump_tokens(&self, chain: Chain, limit: u32) -> Result<Vec<PumpToken>> {
         let chain_str = chain_path(&chain);
-        let url = self.build_url(&format!(
-            "/defi/quotation/v1/rank/{}/pump",
-            chain_str
-        ));
+        let url = self.build_url(&format!("/defi/quotation/v1/rank/{}/pump", chain_str));
 
         debug!("Fetching pump tokens: {}", url);
 
         self.execute_with_retry(
             || async {
-                let request = self.client
+                let request = self
+                    .client
                     .get(&url)
                     .query(&[("limit", &limit.to_string())]);
                 let request = self.add_browser_headers(request);
@@ -405,16 +408,14 @@ impl GmgnService {
     /// 获取被狙击的代币
     pub async fn get_sniped_tokens(&self, chain: Chain, limit: u32) -> Result<Vec<SnipedToken>> {
         let chain_str = chain_path(&chain);
-        let url = self.build_url(&format!(
-            "/defi/quotation/v1/signals/{}/sniped",
-            chain_str
-        ));
+        let url = self.build_url(&format!("/defi/quotation/v1/signals/{}/sniped", chain_str));
 
         debug!("Fetching sniped tokens: {}", url);
 
         self.execute_with_retry(
             || async {
-                let request = self.client
+                let request = self
+                    .client
                     .get(&url)
                     .query(&[("limit", &limit.to_string())]);
                 let request = self.add_browser_headers(request);
@@ -555,12 +556,7 @@ impl GmgnTokenResponse {
             holder_count: 0,
         });
 
-        let mut token = Token::new(
-            address.to_string(),
-            chain,
-            data.symbol,
-            data.name,
-        );
+        let mut token = Token::new(address.to_string(), chain, data.symbol, data.name);
         token.decimals = data.decimals;
         token.total_supply = data.total_supply;
         token.price_usd = data.price;
@@ -624,12 +620,7 @@ impl GmgnTrendingResponse {
             .into_iter()
             .enumerate()
             .map(|(i, item)| {
-                let token = Token::new(
-                    item.address,
-                    chain,
-                    item.symbol,
-                    item.name,
-                );
+                let token = Token::new(item.address, chain, item.symbol, item.name);
 
                 TrendingToken {
                     token,
@@ -683,12 +674,7 @@ impl GmgnNewPairsResponse {
         items
             .into_iter()
             .map(|item| {
-                let token = Token::new(
-                    item.token_address,
-                    chain,
-                    item.symbol,
-                    item.name,
-                );
+                let token = Token::new(item.token_address, chain, item.symbol, item.name);
 
                 NewPair {
                     token,
@@ -745,12 +731,7 @@ impl GmgnHoldingsResponse {
         items
             .into_iter()
             .map(|item| {
-                let token = Token::new(
-                    item.token_address,
-                    chain,
-                    item.symbol,
-                    item.name,
-                );
+                let token = Token::new(item.token_address, chain, item.symbol, item.name);
 
                 common::TokenHolding {
                     token,
@@ -826,12 +807,7 @@ impl GmgnPumpResponse {
         items
             .into_iter()
             .map(|item| {
-                let token = Token::new(
-                    item.address,
-                    chain,
-                    item.symbol,
-                    item.name,
-                );
+                let token = Token::new(item.address, chain, item.symbol, item.name);
 
                 PumpToken {
                     token,
@@ -939,12 +915,7 @@ impl GmgnSnipedResponse {
         items
             .into_iter()
             .map(|item| {
-                let token = Token::new(
-                    item.address,
-                    chain,
-                    item.symbol,
-                    item.name,
-                );
+                let token = Token::new(item.address, chain, item.symbol, item.name);
 
                 // 计算狙击信号强度
                 let snipe_strength = Self::calculate_snipe_strength(
@@ -1082,22 +1053,20 @@ mod tests {
     fn test_trending_response_parsing() {
         let response = GmgnTrendingResponse {
             data: Some(GmgnTrendingData {
-                rank: vec![
-                    GmgnTrendingItem {
-                        address: "addr1".to_string(),
-                        symbol: "TK1".to_string(),
-                        name: "Token 1".to_string(),
-                        price: 1.0,
-                        market_cap: 10000.0,
-                        volume_24h: 5000.0,
-                        price_change_24h: 10.0,
-                        swaps: 100,
-                        buys: 60,
-                        sells: 40,
-                        smart_buy: 1000.0,
-                        smart_sell: 500.0,
-                    },
-                ],
+                rank: vec![GmgnTrendingItem {
+                    address: "addr1".to_string(),
+                    symbol: "TK1".to_string(),
+                    name: "Token 1".to_string(),
+                    price: 1.0,
+                    market_cap: 10000.0,
+                    volume_24h: 5000.0,
+                    price_change_24h: 10.0,
+                    swaps: 100,
+                    buys: 60,
+                    sells: 40,
+                    smart_buy: 1000.0,
+                    smart_sell: 500.0,
+                }],
             }),
         };
 
@@ -1112,19 +1081,17 @@ mod tests {
     #[test]
     fn test_pump_token_parsing() {
         let response = GmgnPumpResponse {
-            data: Some(vec![
-                GmgnPumpItem {
-                    address: "pump_addr".to_string(),
-                    symbol: "PUMP".to_string(),
-                    name: "Pump Token".to_string(),
-                    bonding_curve_progress: 75.5,
-                    liquidity_pool_created: false,
-                    created_timestamp: 1700000000,
-                    market_cap: 50000.0,
-                    holder_count: 200,
-                    tx_count: 500,
-                },
-            ]),
+            data: Some(vec![GmgnPumpItem {
+                address: "pump_addr".to_string(),
+                symbol: "PUMP".to_string(),
+                name: "Pump Token".to_string(),
+                bonding_curve_progress: 75.5,
+                liquidity_pool_created: false,
+                created_timestamp: 1700000000,
+                market_cap: 50000.0,
+                holder_count: 200,
+                tx_count: 500,
+            }]),
         };
 
         let tokens = response.into_pump_tokens(Chain::Solana);

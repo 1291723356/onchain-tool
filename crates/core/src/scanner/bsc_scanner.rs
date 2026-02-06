@@ -6,10 +6,9 @@ use crate::scanner::transaction_parser::TransactionParser;
 use async_trait::async_trait;
 use common::Chain;
 use futures::{SinkExt, StreamExt};
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, RwLock};
@@ -49,7 +48,10 @@ impl BscScanner {
     }
 
     /// 连接 WebSocket 并开始监听
-    async fn connect_and_listen(&self, event_tx: broadcast::Sender<ScanEvent>) -> anyhow::Result<()> {
+    async fn connect_and_listen(
+        &self,
+        event_tx: broadcast::Sender<ScanEvent>,
+    ) -> anyhow::Result<()> {
         info!("Connecting to BSC WebSocket: {}", self.config.ws_url);
 
         let (ws_stream, _) = connect_async(&self.config.ws_url).await?;
@@ -87,9 +89,15 @@ impl BscScanner {
             }]
         });
 
-        write.send(Message::Text(subscribe_pending.to_string())).await?;
-        write.send(Message::Text(subscribe_blocks.to_string())).await?;
-        write.send(Message::Text(subscribe_logs.to_string())).await?;
+        write
+            .send(Message::Text(subscribe_pending.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_blocks.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_logs.to_string()))
+            .await?;
 
         info!("BSC WebSocket subscriptions sent");
 
@@ -352,11 +360,12 @@ impl BscScanner {
                     "0x55d398326f99059ff775485246999027b3197955", // USDT
                 ];
 
-                let (new_token, _base_token) = if stable_tokens.contains(&token0.to_lowercase().as_str()) {
-                    (token1.clone(), token0.clone())
-                } else {
-                    (token0.clone(), token1.clone())
-                };
+                let (new_token, _base_token) =
+                    if stable_tokens.contains(&token0.to_lowercase().as_str()) {
+                        (token1.clone(), token0.clone())
+                    } else {
+                        (token0.clone(), token1.clone())
+                    };
 
                 let event = ScanEvent::NewPairCreated {
                     chain: Chain::Bsc,
@@ -364,7 +373,7 @@ impl BscScanner {
                     pair_address,
                     dex: self.identify_dex(address),
                     initial_liquidity: 0.0, // TODO: 获取实际流动性
-                    creator: String::new(),  // TODO: 获取创建者
+                    creator: String::new(), // TODO: 获取创建者
                     tx_hash: tx_hash.to_string(),
                     block_number,
                 };

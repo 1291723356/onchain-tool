@@ -1,12 +1,12 @@
 //! 仪表盘页面
 
+use crate::api::{AddressApi, SignalApi, TrendingApi};
+use crate::components::cards::{SignalCard, StatCard, TokenCard};
+use crate::components::common::{EmptyState, Loading};
+use crate::components::layout::{PageContainer, PageSection};
+use crate::state::use_app_state;
 use leptos::*;
 use wasm_bindgen_futures::spawn_local;
-use crate::api::{AddressApi, TrendingApi, SignalApi};
-use crate::components::layout::{PageContainer, PageSection};
-use crate::components::cards::{StatCard, TokenCard, SignalCard};
-use crate::components::common::{Loading, EmptyState};
-use crate::state::use_app_state;
 
 /// 仪表盘页面
 #[component]
@@ -33,17 +33,15 @@ pub fn DashboardPage() -> impl IntoView {
         spawn_local(async move {
             stats_loading.set(true);
 
-            // 并行加载多个 API
-            let addresses_result = AddressApi::top(Some(chain), Some(100)).await;
+            // 使用新的 stats API 获取地址统计
+            let stats_result = AddressApi::stats(Some(chain)).await;
             let signals_result = SignalApi::unread_count().await;
 
             let mut new_stats = DashboardStats::default();
 
-            if let Ok(addresses) = addresses_result {
-                new_stats.tracked_addresses = addresses.len() as u32;
-                new_stats.smart_money_count = addresses.iter()
-                    .filter(|a| a.grade as u8 >= common::types::AddressGrade::A as u8)
-                    .count() as u32;
+            if let Ok(addr_stats) = stats_result {
+                new_stats.tracked_addresses = addr_stats.total;
+                new_stats.smart_money_count = addr_stats.smart_money_count;
             }
 
             if let Ok(unread) = signals_result {

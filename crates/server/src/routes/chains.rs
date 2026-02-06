@@ -46,7 +46,10 @@ pub async fn get_chain_stats(state: web::Data<AppState>) -> ApiResult<HttpRespon
             name: chain.display_name().to_string(),
             tracked_addresses: addresses.len() as u32,
             trending_tokens: trending_stats.as_ref().map(|s| s.total_tokens).unwrap_or(0),
-            total_volume_24h: trending_stats.as_ref().map(|s| s.total_volume_24h).unwrap_or(0.0),
+            total_volume_24h: trending_stats
+                .as_ref()
+                .map(|s| s.total_volume_24h)
+                .unwrap_or(0.0),
         });
     }
 

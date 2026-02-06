@@ -53,6 +53,19 @@ pub struct Config {
     // ==================== WebSocket 配置 ====================
     pub ws_heartbeat_interval: u64,
     pub ws_client_timeout: u64,
+
+    // ==================== RSI 技术指标配置 ====================
+    pub rsi_period: Option<u64>,
+    pub rsi_overbought: Option<f64>,
+    pub rsi_oversold: Option<f64>,
+
+    // ==================== 庄家检测配置 ====================
+    pub mm_time_window_seconds: Option<u64>,
+    pub mm_min_coordinated_wallets: Option<u32>,
+
+    // ==================== 聪明钱发现配置 ====================
+    pub sm_lookback_hours: Option<u64>,
+    pub sm_min_early_buys: Option<u32>,
 }
 
 impl Config {
@@ -128,6 +141,27 @@ impl Config {
                 .ok()
                 .and_then(|s| s.parse().ok())
                 .unwrap_or(60),
+
+            // RSI 技术指标
+            rsi_period: env::var("RSI_PERIOD").ok().and_then(|s| s.parse().ok()),
+            rsi_overbought: env::var("RSI_OVERBOUGHT").ok().and_then(|s| s.parse().ok()),
+            rsi_oversold: env::var("RSI_OVERSOLD").ok().and_then(|s| s.parse().ok()),
+
+            // 庄家检测
+            mm_time_window_seconds: env::var("MM_TIME_WINDOW_SECONDS")
+                .ok()
+                .and_then(|s| s.parse().ok()),
+            mm_min_coordinated_wallets: env::var("MM_MIN_COORDINATED_WALLETS")
+                .ok()
+                .and_then(|s| s.parse().ok()),
+
+            // 聪明钱发现
+            sm_lookback_hours: env::var("SM_LOOKBACK_HOURS")
+                .ok()
+                .and_then(|s| s.parse().ok()),
+            sm_min_early_buys: env::var("SM_MIN_EARLY_BUYS")
+                .ok()
+                .and_then(|s| s.parse().ok()),
         }
     }
 

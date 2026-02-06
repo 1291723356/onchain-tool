@@ -1,13 +1,13 @@
 //! 趋势代币页面
 
-use leptos::*;
 use crate::api::TrendingApi;
-use crate::components::layout::PageContainer;
-use crate::components::common::{EmptyState, Loading};
 use crate::components::badges::ChainBadge;
+use crate::components::common::{EmptyState, Loading};
+use crate::components::layout::PageContainer;
 use crate::state::use_app_state;
-use crate::utils::format::{format_usd, format_percent};
+use crate::utils::format::{format_percent, format_usd};
 use common::types::{Chain, TrendingToken};
+use leptos::*;
 
 /// 趋势标签类型
 #[derive(Clone, Copy, PartialEq, Eq)]

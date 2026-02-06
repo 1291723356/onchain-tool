@@ -1,8 +1,8 @@
 //! 链选择器
 
+use crate::state::use_app_state;
 use common::types::Chain;
 use leptos::*;
-use crate::state::use_app_state;
 
 /// 链选择器组件
 #[component]

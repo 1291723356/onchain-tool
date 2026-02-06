@@ -1,7 +1,7 @@
 //! 链扫描器基础定义
 
 use async_trait::async_trait;
-use common::{Chain, Signal};
+use common::Chain;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use tokio::sync::broadcast;

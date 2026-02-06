@@ -1,17 +1,17 @@
 //! 页面组件模块
 
-mod dashboard;
 mod addresses;
+mod dashboard;
+mod discovery;
+mod not_found;
+mod signals;
 mod tokens;
 mod trending;
-mod discovery;
-mod signals;
-mod not_found;
 
-pub use dashboard::*;
 pub use addresses::*;
+pub use dashboard::*;
+pub use discovery::*;
+pub use not_found::*;
+pub use signals::*;
 pub use tokens::*;
 pub use trending::*;
-pub use discovery::*;
-pub use signals::*;
-pub use not_found::*;

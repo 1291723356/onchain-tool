@@ -27,11 +27,19 @@ pub struct AddressListParams {
 /// 地址分布数据
 #[derive(Debug, Clone, Deserialize)]
 pub struct AddressDistribution {
-    pub grade_s: u32,
-    pub grade_a: u32,
-    pub grade_b: u32,
-    pub grade_c: u32,
-    pub grade_d: u32,
+    pub s: u32,
+    pub a: u32,
+    pub b: u32,
+    pub c: u32,
+    pub d: u32,
+}
+
+/// 地址统计数据
+#[derive(Debug, Clone, Deserialize)]
+pub struct AddressStats {
+    pub total: u32,
+    pub smart_money_count: u32,
+    pub distribution: AddressDistribution,
 }
 
 /// 地址 API
@@ -44,7 +52,10 @@ impl AddressApi {
     }
 
     /// 获取 Top 地址
-    pub async fn top(chain: Option<Chain>, limit: Option<u32>) -> Result<Vec<WalletAddress>, ApiError> {
+    pub async fn top(
+        chain: Option<Chain>,
+        limit: Option<u32>,
+    ) -> Result<Vec<WalletAddress>, ApiError> {
         #[derive(Serialize)]
         struct Params {
             #[serde(skip_serializing_if = "Option::is_none")]
@@ -59,6 +70,21 @@ impl AddressApi {
         };
 
         ApiClient::get_with_params("/addresses/top", &params).await
+    }
+
+    /// 获取地址统计
+    pub async fn stats(chain: Option<Chain>) -> Result<AddressStats, ApiError> {
+        #[derive(Serialize)]
+        struct Params {
+            #[serde(skip_serializing_if = "Option::is_none")]
+            chain: Option<String>,
+        }
+
+        let params = Params {
+            chain: chain.map(|c| c.to_string()),
+        };
+
+        ApiClient::get_with_params("/addresses/stats", &params).await
     }
 
     /// 获取单个地址详情

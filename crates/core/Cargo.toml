@@ -3,6 +3,12 @@ name = "core"
 version.workspace = true
 edition.workspace = true
 
+[features]
+default = ["evm"]
+evm = ["alloy"]
+solana = ["solana-client", "solana-sdk", "solana-account-decoder", "spl-token"]
+full = ["evm", "solana"]
+
 [dependencies]
 common = { path = "../common" }
 db = { path = "../db" }
@@ -16,8 +22,22 @@ anyhow = { workspace = true }
 tracing = { workspace = true }
 async-trait = { workspace = true }
 futures = { workspace = true }
-tokio-tungstenite = { version = "0.21", features = ["native-tls"] }
+tokio-tungstenite = { version = "0.21", features = ["rustls-tls-native-roots"] }
 rand = "0.8"
+hex = { workspace = true }
+base64 = { workspace = true }
+
+# EVM chain interaction (optional)
+alloy = { workspace = true, optional = true }
+
+# Solana interaction (optional, requires OpenSSL)
+solana-client = { workspace = true, optional = true }
+solana-sdk = { workspace = true, optional = true }
+solana-account-decoder = { workspace = true, optional = true }
+spl-token = { workspace = true, optional = true }
+
+# GraphQL client
+graphql_client = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["full", "test-util"] }

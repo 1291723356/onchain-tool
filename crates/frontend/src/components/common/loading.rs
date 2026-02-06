@@ -27,16 +27,15 @@ pub fn Loading(
             gap: var(--spacing-md);
             padding: var(--spacing-xl);
         ">
-            <div style=format!(
-                "width: {}px; height: {}px;
-                 border: 3px solid var(--bg-tertiary);
-                 border-top-color: var(--accent-cyan);
-                 border-radius: 50%;
-                 animation: spin 1s linear infinite;",
-                size_px, size_px
-            )></div>
+            <div
+                class="loading-spinner"
+                style=format!(
+                    "width: {}px; height: {}px;",
+                    size_px, size_px
+                )
+            ></div>
             {text.map(|t| view! {
-                <p style="color: var(--text-secondary); font-size: 14px;">{t}</p>
+                <p class="text-muted" style="font-size: 0.875rem;">{t}</p>
             })}
         </div>
     }
@@ -70,10 +69,9 @@ pub fn Skeleton(
 
     view! {
         <div
-            class="animate-pulse"
+            class="skeleton"
             style=format!(
-                "width: {}; height: {}; background: var(--bg-tertiary);
-                 border-radius: {};",
+                "width: {}; height: {}; border-radius: {};",
                 width, height, radius
             )
         ></div>
@@ -111,13 +109,13 @@ pub fn EmptyState(
                 </span>
             })}
             <h3 style="
-                color: var(--text-primary);
-                font-size: 18px;
+                color: hsl(var(--foreground));
+                font-size: 1.125rem;
                 font-weight: 600;
                 margin-bottom: var(--spacing-xs);
             ">{title}</h3>
             {description.map(|d| view! {
-                <p style="color: var(--text-secondary); font-size: 14px; max-width: 400px;">
+                <p class="text-muted" style="font-size: 0.875rem; max-width: 400px;">
                     {d}
                 </p>
             })}

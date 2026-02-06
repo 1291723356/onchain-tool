@@ -53,7 +53,10 @@ impl TrendingApi {
     }
 
     /// 获取聪明钱流入代币
-    pub async fn smart_money(chain: Chain, limit: Option<u32>) -> Result<Vec<TrendingToken>, ApiError> {
+    pub async fn smart_money(
+        chain: Chain,
+        limit: Option<u32>,
+    ) -> Result<Vec<TrendingToken>, ApiError> {
         #[derive(Serialize)]
         struct Params {
             chain: String,
@@ -70,7 +73,10 @@ impl TrendingApi {
     }
 
     /// 获取高买压代币
-    pub async fn buy_pressure(chain: Chain, limit: Option<u32>) -> Result<Vec<TrendingToken>, ApiError> {
+    pub async fn buy_pressure(
+        chain: Chain,
+        limit: Option<u32>,
+    ) -> Result<Vec<TrendingToken>, ApiError> {
         #[derive(Serialize)]
         struct Params {
             chain: String,

@@ -5,7 +5,6 @@ use crate::scanner::smart_money_tracker::SmartMoneyTracker;
 use async_trait::async_trait;
 use common::Chain;
 use futures::{SinkExt, StreamExt};
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -61,7 +60,10 @@ impl SolanaScanner {
     }
 
     /// 连接 WebSocket 并开始监听
-    async fn connect_and_listen(&self, event_tx: broadcast::Sender<ScanEvent>) -> anyhow::Result<()> {
+    async fn connect_and_listen(
+        &self,
+        event_tx: broadcast::Sender<ScanEvent>,
+    ) -> anyhow::Result<()> {
         info!("Connecting to Solana WebSocket: {}", self.config.ws_url);
 
         let (ws_stream, _) = connect_async(&self.config.ws_url).await?;
@@ -118,11 +120,21 @@ impl SolanaScanner {
             "method": "slotSubscribe"
         });
 
-        write.send(Message::Text(subscribe_raydium.to_string())).await?;
-        write.send(Message::Text(subscribe_orca.to_string())).await?;
-        write.send(Message::Text(subscribe_jupiter.to_string())).await?;
-        write.send(Message::Text(subscribe_pump.to_string())).await?;
-        write.send(Message::Text(subscribe_slot.to_string())).await?;
+        write
+            .send(Message::Text(subscribe_raydium.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_orca.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_jupiter.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_pump.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_slot.to_string()))
+            .await?;
 
         info!("Solana WebSocket subscriptions sent");
 
@@ -335,10 +347,7 @@ impl SolanaScanner {
 
     /// 处理 slot 通知
     async fn handle_slot_notification(&self, result: &Value) -> anyhow::Result<()> {
-        let slot = result
-            .get("slot")
-            .and_then(|s| s.as_u64())
-            .unwrap_or(0);
+        let slot = result.get("slot").and_then(|s| s.as_u64()).unwrap_or(0);
 
         let mut stats = self.stats.write().await;
         stats.current_block = slot;
@@ -389,7 +398,9 @@ impl SolanaScanner {
             // 检测 Jupiter swap
             if log_str.contains("Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4") {
                 info.dex = "Jupiter".to_string();
-                if log_str.contains("Instruction: Route") || log_str.contains("Instruction: SharedAccountsRoute") {
+                if log_str.contains("Instruction: Route")
+                    || log_str.contains("Instruction: SharedAccountsRoute")
+                {
                     found_swap = true;
                 }
             }
@@ -558,7 +569,10 @@ impl ChainScanner for SolanaScanner {
     async fn remove_smart_money(&self, address: &str) {
         let mut smart_money = self.smart_money.write().await;
         smart_money.remove(address);
-        info!("Removed smart money address from Solana scanner: {}", address);
+        info!(
+            "Removed smart money address from Solana scanner: {}",
+            address
+        );
     }
 
     async fn get_current_block(&self) -> anyhow::Result<u64> {

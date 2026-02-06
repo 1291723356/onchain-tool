@@ -21,7 +21,10 @@ pub async fn get_signals(
         ..Default::default()
     };
 
-    let signals = state.monitor.get_recent_signals(filter.limit.unwrap_or(50)).await?;
+    let signals = state
+        .monitor
+        .get_recent_signals(filter.limit.unwrap_or(50))
+        .await?;
 
     Ok(HttpResponse::Ok().json(SignalListResponse {
         success: true,

@@ -1,6 +1,6 @@
 //! 信号类型定义
 
-use super::{chain::Chain, token::Token, wallet::WalletAddress};
+use super::{chain::Chain, wallet::WalletAddress};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -23,6 +23,18 @@ pub enum SignalType {
     WhaleActivity,
     /// 趋势突破
     TrendingBreakout,
+    /// RSI 超卖买入
+    RsiOversoldBuy,
+    /// RSI 超买卖出
+    RsiOverboughtSell,
+    /// RSI + 成交量买入
+    RsiVolumeBuy,
+    /// RSI + 成交量卖出
+    RsiVolumeSell,
+    /// 庄家检测
+    MarketMakerDetected,
+    /// 新聪明钱发现
+    NewSmartMoneyDiscovered,
 }
 
 impl SignalType {
@@ -35,6 +47,12 @@ impl SignalType {
             SignalType::AbnormalFlow => "异常资金流",
             SignalType::WhaleActivity => "鲸鱼活动",
             SignalType::TrendingBreakout => "趋势突破",
+            SignalType::RsiOversoldBuy => "RSI超卖买入",
+            SignalType::RsiOverboughtSell => "RSI超买卖出",
+            SignalType::RsiVolumeBuy => "RSI+量买入",
+            SignalType::RsiVolumeSell => "RSI+量卖出",
+            SignalType::MarketMakerDetected => "庄家检测",
+            SignalType::NewSmartMoneyDiscovered => "新聪明钱",
         }
     }
 
@@ -47,7 +65,51 @@ impl SignalType {
             SignalType::AbnormalFlow => "⚠️",
             SignalType::WhaleActivity => "🐳",
             SignalType::TrendingBreakout => "📈",
+            SignalType::RsiOversoldBuy => "📉",
+            SignalType::RsiOverboughtSell => "📊",
+            SignalType::RsiVolumeBuy => "🔥",
+            SignalType::RsiVolumeSell => "❄️",
+            SignalType::MarketMakerDetected => "🎭",
+            SignalType::NewSmartMoneyDiscovered => "🔍",
         }
+    }
+
+    /// 是否为技术分析信号
+    pub fn is_technical(&self) -> bool {
+        matches!(
+            self,
+            SignalType::RsiOversoldBuy
+                | SignalType::RsiOverboughtSell
+                | SignalType::RsiVolumeBuy
+                | SignalType::RsiVolumeSell
+        )
+    }
+
+    /// 是否为买入信号
+    pub fn is_buy_signal(&self) -> bool {
+        matches!(
+            self,
+            SignalType::SmartMoneyBuy
+                | SignalType::NewTokenEarlyBuy
+                | SignalType::RsiOversoldBuy
+                | SignalType::RsiVolumeBuy
+        )
+    }
+
+    /// 是否为卖出信号
+    pub fn is_sell_signal(&self) -> bool {
+        matches!(
+            self,
+            SignalType::SmartMoneySell | SignalType::RsiOverboughtSell | SignalType::RsiVolumeSell
+        )
+    }
+
+    /// 是否为警告信号
+    pub fn is_warning(&self) -> bool {
+        matches!(
+            self,
+            SignalType::AbnormalFlow | SignalType::MarketMakerDetected
+        )
     }
 }
 

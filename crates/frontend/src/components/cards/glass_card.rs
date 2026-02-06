@@ -1,24 +1,24 @@
-//! Material Design 3 卡片组件
+//! Glassmorphism 卡片组件
 
 use leptos::*;
 
-/// 卡片变体 - Material Design 3
+/// 卡片变体 - Glassmorphism + Shadcn
 #[derive(Clone, Copy, Default, PartialEq)]
 pub enum CardVariant {
-    /// 默认卡片 - 使用 surface container
+    /// 默认玻璃态卡片
     #[default]
     Default,
-    /// 提升卡片 - 带阴影
+    /// 提升卡片 - 带更强阴影
     Elevated,
-    /// 填充卡片 - 使用 surface container highest
-    Filled,
+    /// 轻量卡片 - 更透明
+    Subtle,
     /// 轮廓卡片 - 带边框
     Outlined,
-    /// 高亮卡片 - 主色调边框
+    /// 高亮卡片 - 主色调发光
     Highlighted,
 }
 
-/// Material Design 3 卡片组件
+/// Glassmorphism 卡片组件
 #[component]
 pub fn GlassCard(
     /// 卡片变体
@@ -33,52 +33,21 @@ pub fn GlassCard(
     /// 子内容
     children: Children,
 ) -> impl IntoView {
-    let variant_style = match variant {
-        CardVariant::Default => "
-            background: var(--md-surface-container);
-            border: none;
-            box-shadow: none;
-        ",
-        CardVariant::Elevated => "
-            background: var(--md-surface-container-low);
-            border: none;
-            box-shadow: var(--md-elevation-1);
-        ",
-        CardVariant::Filled => "
-            background: var(--md-surface-container-highest);
-            border: none;
-            box-shadow: none;
-        ",
-        CardVariant::Outlined => "
-            background: var(--md-surface);
-            border: 1px solid var(--md-outline-variant);
-            box-shadow: none;
-        ",
-        CardVariant::Highlighted => "
-            background: var(--md-surface-container);
-            border: 1px solid var(--md-primary);
-            box-shadow: var(--shadow-glow-cyan);
-        ",
+    let variant_class = match variant {
+        CardVariant::Default => "glass-card",
+        CardVariant::Elevated => "glass-card glass-card-elevated",
+        CardVariant::Subtle => "glass-subtle",
+        CardVariant::Outlined => "card",
+        CardVariant::Highlighted => "glass-card glass-card-highlighted",
     };
 
     let has_click = on_click.is_some();
-    let interactive_style = if has_click {
-        "cursor: pointer;"
-    } else {
-        ""
-    };
+    let interactive_class = if has_click { " cursor-pointer" } else { "" };
 
     view! {
         <div
-            class=format!("md-state-layer {}", class)
-            style=format!(
-                "border-radius: var(--md-shape-medium);
-                 padding: var(--spacing-md);
-                 transition: all var(--transition-normal);
-                 position: relative; overflow: hidden;
-                 {} {}",
-                variant_style, interactive_style
-            )
+            class=format!("{} {} {}", variant_class, interactive_class, class)
+            style="padding: var(--spacing-md);"
             on:click=move |_| {
                 if let Some(ref cb) = on_click {
                     cb.call(());
@@ -87,5 +56,22 @@ pub fn GlassCard(
         >
             {children()}
         </div>
+        <style>
+            {"
+            .glass-card-elevated {
+                box-shadow: var(--glass-shadow-lg);
+            }
+            .glass-card-highlighted {
+                border-color: hsl(var(--primary) / 0.5);
+                box-shadow: var(--glow-primary);
+            }
+            .glass-card-highlighted:hover {
+                box-shadow: var(--glow-primary-intense);
+            }
+            .cursor-pointer {
+                cursor: pointer;
+            }
+            "}
+        </style>
     }
 }

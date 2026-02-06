@@ -38,7 +38,8 @@ impl TrendingAggregator {
     pub fn calculate_trending_score(&self, data: &TrendingData) -> f64 {
         let volume_score = self.normalize_volume_score(data.volume_24h, data.avg_volume);
         let smart_money_score = self.normalize_smart_money_score(data.smart_money_flow);
-        let buy_pressure_score = self.calculate_buy_pressure_score(data.buy_volume, data.sell_volume);
+        let buy_pressure_score =
+            self.calculate_buy_pressure_score(data.buy_volume, data.sell_volume);
         let unique_buyers_score = self.normalize_unique_buyers_score(data.unique_buyers_24h);
         let price_change_score = self.normalize_price_change_score(data.price_change_24h);
 
@@ -159,7 +160,10 @@ impl TrendingAggregator {
         // 分配排名并计算排名变化
         for (i, token) in trending_tokens.iter_mut().enumerate() {
             let new_rank = (i + 1) as u32;
-            let old_rank = previous_ranks.get(&token.token.address).copied().unwrap_or(new_rank);
+            let old_rank = previous_ranks
+                .get(&token.token.address)
+                .copied()
+                .unwrap_or(new_rank);
             token.rank = new_rank;
             token.rank_change = old_rank as i32 - new_rank as i32;
         }
@@ -221,7 +225,11 @@ mod tests {
         };
 
         let score = aggregator.calculate_trending_score(&data);
-        assert!(score > 60.0, "Strong trending token should have score > 60, got {}", score);
+        assert!(
+            score > 60.0,
+            "Strong trending token should have score > 60, got {}",
+            score
+        );
     }
 
     #[test]

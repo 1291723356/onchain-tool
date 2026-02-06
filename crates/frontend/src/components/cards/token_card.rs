@@ -1,10 +1,10 @@
 //! 代币卡片
 
-use common::types::Token;
-use leptos::*;
 use crate::components::badges::{ChainBadge, RiskBadge};
 use crate::components::cards::GlassCard;
-use crate::utils::format::{format_usd, format_number, format_percent};
+use crate::utils::format::{format_number, format_percent, format_usd};
+use common::types::Token;
+use leptos::*;
 
 /// 代币卡片组件
 #[component]
@@ -23,7 +23,11 @@ pub fn TokenCard(
         "var(--accent-red)"
     };
 
-    let price_change_icon = if token.price_change_24h >= 0.0 { "↑" } else { "↓" };
+    let price_change_icon = if token.price_change_24h >= 0.0 {
+        "↑"
+    } else {
+        "↓"
+    };
 
     let click_handler: Option<Callback<()>> = on_click.map(move |cb| {
         let t = token_for_click.clone();

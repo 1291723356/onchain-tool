@@ -2,10 +2,10 @@
 
 mod button;
 mod loading;
-mod toast;
 mod modal;
+mod toast;
 
 pub use button::*;
 pub use loading::*;
-pub use toast::*;
 pub use modal::*;
+pub use toast::*;

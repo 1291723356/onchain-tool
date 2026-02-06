@@ -57,7 +57,10 @@ impl EthScanner {
     }
 
     /// 连接 WebSocket 并开始监听
-    async fn connect_and_listen(&self, event_tx: broadcast::Sender<ScanEvent>) -> anyhow::Result<()> {
+    async fn connect_and_listen(
+        &self,
+        event_tx: broadcast::Sender<ScanEvent>,
+    ) -> anyhow::Result<()> {
         info!("Connecting to Ethereum WebSocket: {}", self.config.ws_url);
 
         let (ws_stream, _) = connect_async(&self.config.ws_url).await?;
@@ -96,9 +99,15 @@ impl EthScanner {
             }]
         });
 
-        write.send(Message::Text(subscribe_pending.to_string())).await?;
-        write.send(Message::Text(subscribe_blocks.to_string())).await?;
-        write.send(Message::Text(subscribe_logs.to_string())).await?;
+        write
+            .send(Message::Text(subscribe_pending.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_blocks.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_logs.to_string()))
+            .await?;
 
         info!("Ethereum WebSocket subscriptions sent");
 
@@ -369,11 +378,12 @@ impl EthScanner {
                     "0x6b175474e89094c44da98b954eedeac495271d0f", // DAI
                 ];
 
-                let (new_token, _base_token) = if stable_tokens.contains(&token0.to_lowercase().as_str()) {
-                    (token1.clone(), token0.clone())
-                } else {
-                    (token0.clone(), token1.clone())
-                };
+                let (new_token, _base_token) =
+                    if stable_tokens.contains(&token0.to_lowercase().as_str()) {
+                        (token1.clone(), token0.clone())
+                    } else {
+                        (token0.clone(), token1.clone())
+                    };
 
                 let event = ScanEvent::NewPairCreated {
                     chain: Chain::Ethereum,
@@ -381,7 +391,7 @@ impl EthScanner {
                     pair_address,
                     dex: self.identify_dex(address),
                     initial_liquidity: 0.0, // TODO: 获取实际流动性
-                    creator: String::new(),  // TODO: 获取创建者
+                    creator: String::new(), // TODO: 获取创建者
                     tx_hash: tx_hash.to_string(),
                     block_number,
                 };
@@ -438,11 +448,12 @@ impl EthScanner {
                     "0x6b175474e89094c44da98b954eedeac495271d0f", // DAI
                 ];
 
-                let (new_token, _base_token) = if stable_tokens.contains(&token0.to_lowercase().as_str()) {
-                    (token1.clone(), token0.clone())
-                } else {
-                    (token0.clone(), token1.clone())
-                };
+                let (new_token, _base_token) =
+                    if stable_tokens.contains(&token0.to_lowercase().as_str()) {
+                        (token1.clone(), token0.clone())
+                    } else {
+                        (token0.clone(), token1.clone())
+                    };
 
                 let event = ScanEvent::NewPairCreated {
                     chain: Chain::Ethereum,
@@ -561,7 +572,10 @@ impl ChainScanner for EthScanner {
     async fn remove_smart_money(&self, address: &str) {
         let mut smart_money = self.smart_money.write().await;
         smart_money.remove(&address.to_lowercase());
-        info!("Removed smart money address from Ethereum scanner: {}", address);
+        info!(
+            "Removed smart money address from Ethereum scanner: {}",
+            address
+        );
     }
 
     async fn get_current_block(&self) -> anyhow::Result<u64> {

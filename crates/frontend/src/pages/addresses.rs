@@ -1,15 +1,15 @@
 //! 聪明钱地址页面
 
+use crate::api::addresses::{AddressApi, AddressListParams};
+use crate::components::badges::{ChainBadge, GradeBadge};
+use crate::components::common::{EmptyState, Loading};
+use crate::components::layout::PageContainer;
+use crate::state::use_app_state;
+use crate::utils::format::{format_address, format_percent, format_usd};
+use common::types::{AddressGrade, WalletAddress};
 use leptos::*;
 use leptos_router::*;
 use wasm_bindgen_futures::spawn_local;
-use common::types::{AddressGrade, WalletAddress};
-use crate::api::addresses::{AddressApi, AddressListParams};
-use crate::components::layout::PageContainer;
-use crate::components::badges::{GradeBadge, ChainBadge};
-use crate::components::common::{EmptyState, Loading};
-use crate::state::use_app_state;
-use crate::utils::format::{format_usd, format_percent, format_address};
 
 /// 地址列表页面
 #[component]
@@ -246,10 +246,7 @@ fn GradeFilterButton(
 
 /// 地址行组件
 #[component]
-fn AddressRow(
-    address: WalletAddress,
-    on_click: impl Fn(()) + 'static,
-) -> impl IntoView {
+fn AddressRow(address: WalletAddress, on_click: impl Fn(()) + 'static) -> impl IntoView {
     let pnl_color = if address.stats.total_pnl >= 0.0 {
         "var(--accent-green)"
     } else {
@@ -450,11 +447,7 @@ pub fn AddressDetailPage() -> impl IntoView {
 
 /// 统计项组件
 #[component]
-fn StatItem(
-    label: &'static str,
-    value: String,
-    color: &'static str,
-) -> impl IntoView {
+fn StatItem(label: &'static str, value: String, color: &'static str) -> impl IntoView {
     view! {
         <div>
             <p style="color: var(--text-muted); font-size: 12px; margin-bottom: var(--spacing-xs);">

@@ -57,7 +57,10 @@ impl BaseScanner {
     }
 
     /// 连接 WebSocket 并开始监听
-    async fn connect_and_listen(&self, event_tx: broadcast::Sender<ScanEvent>) -> anyhow::Result<()> {
+    async fn connect_and_listen(
+        &self,
+        event_tx: broadcast::Sender<ScanEvent>,
+    ) -> anyhow::Result<()> {
         info!("Connecting to Base WebSocket: {}", self.config.ws_url);
 
         let (ws_stream, _) = connect_async(&self.config.ws_url).await?;
@@ -96,9 +99,15 @@ impl BaseScanner {
             }]
         });
 
-        write.send(Message::Text(subscribe_pending.to_string())).await?;
-        write.send(Message::Text(subscribe_blocks.to_string())).await?;
-        write.send(Message::Text(subscribe_logs.to_string())).await?;
+        write
+            .send(Message::Text(subscribe_pending.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_blocks.to_string()))
+            .await?;
+        write
+            .send(Message::Text(subscribe_logs.to_string()))
+            .await?;
 
         info!("Base WebSocket subscriptions sent");
 
@@ -353,11 +362,12 @@ impl BaseScanner {
                     "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca", // USDbC
                 ];
 
-                let (new_token, _base_token) = if stable_tokens.contains(&token0.to_lowercase().as_str()) {
-                    (token1.clone(), token0.clone())
-                } else {
-                    (token0.clone(), token1.clone())
-                };
+                let (new_token, _base_token) =
+                    if stable_tokens.contains(&token0.to_lowercase().as_str()) {
+                        (token1.clone(), token0.clone())
+                    } else {
+                        (token0.clone(), token1.clone())
+                    };
 
                 let event = ScanEvent::NewPairCreated {
                     chain: Chain::Base,
@@ -417,11 +427,12 @@ impl BaseScanner {
                     "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", // USDC
                 ];
 
-                let (new_token, _base_token) = if stable_tokens.contains(&token0.to_lowercase().as_str()) {
-                    (token1.clone(), token0.clone())
-                } else {
-                    (token0.clone(), token1.clone())
-                };
+                let (new_token, _base_token) =
+                    if stable_tokens.contains(&token0.to_lowercase().as_str()) {
+                        (token1.clone(), token0.clone())
+                    } else {
+                        (token0.clone(), token1.clone())
+                    };
 
                 let event = ScanEvent::NewPairCreated {
                     chain: Chain::Base,

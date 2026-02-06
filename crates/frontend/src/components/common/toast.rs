@@ -1,8 +1,8 @@
 //! Material Design 3 Snackbar/Toast 通知组件
 
+use gloo_timers::callback::Timeout;
 use leptos::*;
 use std::collections::VecDeque;
-use gloo_timers::callback::Timeout;
 
 /// Toast 类型
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -68,7 +68,12 @@ impl ToastState {
     }
 
     /// 显示 Toast
-    pub fn show(&self, toast_type: ToastType, message: impl Into<String>, duration_ms: Option<u32>) {
+    pub fn show(
+        &self,
+        toast_type: ToastType,
+        message: impl Into<String>,
+        duration_ms: Option<u32>,
+    ) {
         let id = self.next_id.get();
         self.next_id.update(|n| *n += 1);
 
@@ -181,10 +186,7 @@ pub fn ToastContainer() -> impl IntoView {
 
 /// Material Design 3 Snackbar 单项组件
 #[component]
-fn ToastItem(
-    toast: Toast,
-    on_dismiss: impl Fn() + 'static,
-) -> impl IntoView {
+fn ToastItem(toast: Toast, on_dismiss: impl Fn() + 'static) -> impl IntoView {
     view! {
         <div
             class="animate-slide-in"
