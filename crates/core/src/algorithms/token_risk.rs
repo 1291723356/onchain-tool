@@ -34,16 +34,24 @@ impl TokenRiskAlgorithm {
     }
 
     /// 计算代币风险评分 (0-100, 越高风险越大)
-    pub fn calculate_risk_score(&self, token: &Token, analysis: &TokenRiskAnalysis) -> (f64, Vec<RiskFactor>) {
+    pub fn calculate_risk_score(
+        &self,
+        token: &Token,
+        analysis: &TokenRiskAnalysis,
+    ) -> (f64, Vec<RiskFactor>) {
         let mut factors = Vec::new();
         let mut total_score = 0.0;
 
         // 1. 流动性风险
-        let liquidity_risk = self.calculate_liquidity_risk(analysis.liquidity_usd, token.volume_24h);
+        let liquidity_risk =
+            self.calculate_liquidity_risk(analysis.liquidity_usd, token.volume_24h);
         if liquidity_risk > 30.0 {
             factors.push(RiskFactor {
                 name: "流动性风险".to_string(),
-                description: format!("流动性 ${:.0}, 24h交易量 ${:.0}", analysis.liquidity_usd, token.volume_24h),
+                description: format!(
+                    "流动性 ${:.0}, 24h交易量 ${:.0}",
+                    analysis.liquidity_usd, token.volume_24h
+                ),
                 severity: RiskLevel::from_score(liquidity_risk),
                 score_impact: liquidity_risk * self.liquidity_weight,
             });
@@ -59,8 +67,10 @@ impl TokenRiskAlgorithm {
         if concentration_risk > 30.0 {
             factors.push(RiskFactor {
                 name: "持仓集中风险".to_string(),
-                description: format!("Top10持仓 {:.1}%, 最大持仓 {:.1}%",
-                    analysis.top10_holder_percent, analysis.top1_holder_percent),
+                description: format!(
+                    "Top10持仓 {:.1}%, 最大持仓 {:.1}%",
+                    analysis.top10_holder_percent, analysis.top1_holder_percent
+                ),
                 severity: RiskLevel::from_score(concentration_risk),
                 score_impact: concentration_risk * self.holder_concentration_weight,
             });
@@ -84,8 +94,10 @@ impl TokenRiskAlgorithm {
         if trading_risk > 30.0 {
             factors.push(RiskFactor {
                 name: "交易模式异常".to_string(),
-                description: format!("买卖比 {:.2}, 大额交易占比 {:.1}%",
-                    analysis.buy_sell_ratio, analysis.large_tx_percent),
+                description: format!(
+                    "买卖比 {:.2}, 大额交易占比 {:.1}%",
+                    analysis.buy_sell_ratio, analysis.large_tx_percent
+                ),
                 severity: RiskLevel::from_score(trading_risk),
                 score_impact: trading_risk * self.trading_pattern_weight,
             });
@@ -334,7 +346,11 @@ mod tests {
         };
 
         let (score, factors) = algo.calculate_risk_score(&token, &high_risk_analysis);
-        assert!(score > 50.0, "High risk token should have score > 50, got {}", score);
+        assert!(
+            score > 50.0,
+            "High risk token should have score > 50, got {}",
+            score
+        );
         assert!(!factors.is_empty(), "Should have risk factors");
     }
 
@@ -364,6 +380,10 @@ mod tests {
         };
 
         let (score, _) = algo.calculate_risk_score(&token, &low_risk_analysis);
-        assert!(score < 30.0, "Low risk token should have score < 30, got {}", score);
+        assert!(
+            score < 30.0,
+            "Low risk token should have score < 30, got {}",
+            score
+        );
     }
 }

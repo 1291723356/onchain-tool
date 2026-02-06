@@ -94,7 +94,10 @@ pub async fn quick_risk_check(
         .and_then(|c| Chain::from_str(c))
         .unwrap_or(Chain::Solana);
 
-    let result = state.token_analyzer.quick_risk_check(&address, chain).await?;
+    let result = state
+        .token_analyzer
+        .quick_risk_check(&address, chain)
+        .await?;
 
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "success": true,
@@ -109,11 +112,8 @@ pub async fn batch_analyze_tokens(
     body: web::Json<BatchAnalyzeRequest>,
 ) -> ApiResult<HttpResponse> {
     let chain = Chain::from_str(&body.chain).unwrap_or(Chain::Solana);
-    let addresses: Vec<(String, Chain)> = body
-        .addresses
-        .iter()
-        .map(|a| (a.clone(), chain))
-        .collect();
+    let addresses: Vec<(String, Chain)> =
+        body.addresses.iter().map(|a| (a.clone(), chain)).collect();
 
     let results = state.token_analyzer.analyze_tokens(addresses).await;
 

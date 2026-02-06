@@ -1,9 +1,9 @@
 //! 信号卡片
 
+use crate::components::badges::{ChainBadge, SignalBadge};
+use crate::utils::format::{format_time_ago, format_usd};
 use common::types::{Signal, SignalStrength};
 use leptos::*;
-use crate::components::badges::{ChainBadge, SignalBadge};
-use crate::utils::format::{format_usd, format_time_ago};
 
 /// 信号卡片组件
 #[component]

@@ -234,7 +234,7 @@ impl TransactionParser {
     }
 
     /// 获取代币信息
-    fn get_token_info(&self, token_address: &str, tx: &Value) -> anyhow::Result<(String, f64)> {
+    fn get_token_info(&self, _token_address: &str, tx: &Value) -> anyhow::Result<(String, f64)> {
         // TODO: 从缓存或 API 获取代币信息
         // 这里返回占位符
         let value = tx
@@ -250,7 +250,13 @@ impl TransactionParser {
     }
 
     /// 更新代币缓存
-    pub fn update_token_cache(&mut self, address: String, symbol: String, decimals: u8, price: f64) {
+    pub fn update_token_cache(
+        &mut self,
+        address: String,
+        symbol: String,
+        decimals: u8,
+        price: f64,
+    ) {
         self.token_cache.insert(
             address.to_lowercase(),
             TokenInfo {

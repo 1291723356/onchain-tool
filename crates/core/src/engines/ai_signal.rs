@@ -1,14 +1,14 @@
 //! AI 信号引擎
 
 use crate::algorithms::AddressScoringAlgorithm;
-use crate::services::{GmgnService, GrokService};
-use common::{Chain, Signal, SignalStrength, SignalType, WalletAddress};
+use crate::services::{DataAggregator, GrokService};
+use common::{Chain, Signal, SignalType, WalletAddress};
 use std::sync::Arc;
 use tracing::{debug, info, warn};
 
 /// AI 信号引擎
 pub struct AiSignalEngine {
-    gmgn: Arc<GmgnService>,
+    data_aggregator: Arc<DataAggregator>,
     grok: Option<Arc<GrokService>>,
     scoring_algo: AddressScoringAlgorithm,
     /// 最小信号金额 (USD)
@@ -18,9 +18,9 @@ pub struct AiSignalEngine {
 }
 
 impl AiSignalEngine {
-    pub fn new(gmgn: Arc<GmgnService>, grok: Option<Arc<GrokService>>) -> Self {
+    pub fn new(data_aggregator: Arc<DataAggregator>, grok: Option<Arc<GrokService>>) -> Self {
         Self {
-            gmgn,
+            data_aggregator,
             grok,
             scoring_algo: AddressScoringAlgorithm::new(),
             min_signal_amount: 1000.0,
@@ -54,14 +54,20 @@ impl AiSignalEngine {
             return None;
         }
 
-        // 获取钱包信息
-        let wallet = match self.gmgn.get_wallet_info(wallet_address, chain).await {
+        // 获取钱包信息 (使用 DataAggregator 自动降级)
+        let (wallet, source) = match self
+            .data_aggregator
+            .get_wallet_info(wallet_address, chain)
+            .await
+        {
             Ok(w) => w,
             Err(e) => {
                 warn!("Failed to get wallet info: {}", e);
                 return None;
             }
         };
+
+        debug!("Wallet info fetched from {:?} for signal analysis", source);
 
         // 检查钱包评分
         if wallet.score < self.min_wallet_score {
@@ -208,10 +214,7 @@ impl AiSignalEngine {
     }
 
     /// 批量分析交易
-    pub async fn analyze_transactions(
-        &self,
-        transactions: Vec<TransactionInput>,
-    ) -> Vec<Signal> {
+    pub async fn analyze_transactions(&self, transactions: Vec<TransactionInput>) -> Vec<Signal> {
         let mut signals = Vec::new();
 
         for tx in transactions {

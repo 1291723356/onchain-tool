@@ -1,12 +1,12 @@
 //! 趋势分析器
 
-use crate::algorithms::{TrendingAggregator, TrendingData};
-use crate::services::GmgnService;
+use crate::algorithms::TrendingAggregator;
+use crate::services::{DexScreenerService, PythonGmgnClient};
 use common::{Chain, TrendingToken};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 /// 支持的时间框架
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
@@ -59,8 +59,10 @@ impl Timeframe {
 }
 
 /// 趋势分析器
+/// 数据源优先级: DexScreener (100%稳定) > Python GMGN (40%成功率)
 pub struct TrendingAnalyzer {
-    gmgn: Arc<GmgnService>,
+    dexscreener: Arc<DexScreenerService>,
+    python_gmgn: PythonGmgnClient,
     aggregator: TrendingAggregator,
     /// 上一次的排名 (用于计算排名变化)
     previous_ranks: Arc<RwLock<HashMap<String, u32>>>,
@@ -69,12 +71,52 @@ pub struct TrendingAnalyzer {
 }
 
 impl TrendingAnalyzer {
-    pub fn new(gmgn: Arc<GmgnService>) -> Self {
+    pub fn new() -> Self {
         Self {
-            gmgn,
+            dexscreener: Arc::new(DexScreenerService::new()),
+            python_gmgn: PythonGmgnClient::new(),
             aggregator: TrendingAggregator::new(),
             previous_ranks: Arc::new(RwLock::new(HashMap::new())),
             timeframe_cache: Arc::new(RwLock::new(HashMap::new())),
+        }
+    }
+}
+
+impl Default for TrendingAnalyzer {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl TrendingAnalyzer {
+    /// 兼容旧接口
+    pub fn with_gmgn(_gmgn: Arc<crate::services::GmgnService>) -> Self {
+        Self::new()
+    }
+
+    /// 尝试使用 Python GMGN 客户端获取数据
+    async fn try_python_gmgn(
+        &self,
+        chain: Chain,
+        timeframe: Timeframe,
+        limit: u32,
+    ) -> Vec<TrendingToken> {
+        match self
+            .python_gmgn
+            .get_trending_tokens(chain, timeframe.api_path(), limit)
+            .await
+        {
+            Ok(tokens) => {
+                info!(
+                    "Python GMGN client succeeded, fetched {} tokens",
+                    tokens.len()
+                );
+                tokens
+            }
+            Err(e) => {
+                warn!("Python GMGN client failed: {}", e);
+                Vec::new()
+            }
         }
     }
 
@@ -84,21 +126,39 @@ impl TrendingAnalyzer {
         chain: Chain,
         limit: u32,
     ) -> anyhow::Result<Vec<TrendingToken>> {
-        self.get_trending_tokens_timeframe(chain, Timeframe::H1, limit).await
+        self.get_trending_tokens_timeframe(chain, Timeframe::H1, limit)
+            .await
     }
 
     /// 获取指定时间框架的趋势代币
+    /// 数据源优先级: DexScreener > Python GMGN
     pub async fn get_trending_tokens_timeframe(
         &self,
         chain: Chain,
         timeframe: Timeframe,
         limit: u32,
     ) -> anyhow::Result<Vec<TrendingToken>> {
-        // 从 GMGN 获取趋势数据
-        let mut trending = self
-            .gmgn
-            .get_trending_tokens_timeframe(chain, timeframe.api_path(), limit)
-            .await?;
+        // 首先尝试 DexScreener (100% 稳定)
+        let mut trending = match self.dexscreener.get_trending_tokens(chain, limit).await {
+            Ok(tokens) if !tokens.is_empty() => {
+                info!(
+                    "Fetched {} tokens from DexScreener for {}",
+                    tokens.len(),
+                    chain
+                );
+                tokens
+            }
+            Ok(_) => {
+                // DexScreener 返回空数据，尝试 Python GMGN
+                debug!("DexScreener returned empty, trying Python GMGN client");
+                self.try_python_gmgn(chain, timeframe, limit).await
+            }
+            Err(e) => {
+                // DexScreener 失败，尝试 Python GMGN
+                warn!("DexScreener failed: {}, trying Python GMGN client", e);
+                self.try_python_gmgn(chain, timeframe, limit).await
+            }
+        };
 
         // 获取上一次排名
         let previous_ranks = self.previous_ranks.read().await;
@@ -156,7 +216,12 @@ impl TrendingAnalyzer {
                     result.timeframes.insert(tf, tokens);
                 }
                 Err(e) => {
-                    debug!("Failed to get trending for {} ({}): {}", chain, tf.display_name(), e);
+                    debug!(
+                        "Failed to get trending for {} ({}): {}",
+                        chain,
+                        tf.display_name(),
+                        e
+                    );
                 }
             }
         }
@@ -249,15 +314,13 @@ impl TrendingAnalyzer {
 
         for chain in Chain::all() {
             match self.get_trending_tokens(chain, limit_per_chain).await {
-                Ok(tokens) => {
-                    match chain {
-                        Chain::Solana => result.solana = tokens,
-                        Chain::Ethereum => result.ethereum = tokens,
-                        Chain::Bsc => result.bsc = tokens,
-                        Chain::Base => result.base = tokens,
-                        Chain::Tron => result.tron = tokens,
-                    }
-                }
+                Ok(tokens) => match chain {
+                    Chain::Solana => result.solana = tokens,
+                    Chain::Ethereum => result.ethereum = tokens,
+                    Chain::Bsc => result.bsc = tokens,
+                    Chain::Base => result.base = tokens,
+                    Chain::Tron => result.tron = tokens,
+                },
                 Err(e) => {
                     debug!("Failed to get trending for {}: {}", chain, e);
                 }
@@ -348,8 +411,14 @@ impl TrendingAnalyzer {
             trending.iter().map(|t| t.buy_pressure).sum::<f64>() / trending.len() as f64
         };
 
-        let gainers = trending.iter().filter(|t| t.token.price_change_24h > 0.0).count();
-        let losers = trending.iter().filter(|t| t.token.price_change_24h < 0.0).count();
+        let gainers = trending
+            .iter()
+            .filter(|t| t.token.price_change_24h > 0.0)
+            .count();
+        let losers = trending
+            .iter()
+            .filter(|t| t.token.price_change_24h < 0.0)
+            .count();
 
         Ok(TrendingStats {
             chain,

@@ -69,8 +69,8 @@ pub async fn remove_from_watchlist(
     path: web::Path<String>,
 ) -> ApiResult<HttpResponse> {
     let id = path.into_inner();
-    let uuid = uuid::Uuid::parse_str(&id)
-        .map_err(|_| ApiError::BadRequest("Invalid ID".to_string()))?;
+    let uuid =
+        uuid::Uuid::parse_str(&id).map_err(|_| ApiError::BadRequest("Invalid ID".to_string()))?;
 
     let success = state.repo.remove_from_watchlist(&uuid).await?;
 

@@ -1,14 +1,15 @@
 //! 新代币发现引擎
 
 use crate::algorithms::{TokenRiskAlgorithm, TokenRiskAnalysis};
-use crate::services::{GmgnService, PumpToken, SnipedToken, SnipeSignal, SnipeSignalType};
-use common::{Chain, NewPair, RiskLevel};
+use crate::services::{PumpToken, PythonGmgnClient, SnipeSignal, SnipeSignalType, SnipedToken};
+use common::{Chain, NewPair};
 use std::sync::Arc;
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 /// 新代币发现引擎
+/// 数据源: Python GMGN 客户端 (DexScreener 不支持 new_pairs)
 pub struct DiscoveryEngine {
-    gmgn: Arc<GmgnService>,
+    python_gmgn: PythonGmgnClient,
     risk_algo: TokenRiskAlgorithm,
     /// 最小流动性阈值
     min_liquidity: f64,
@@ -17,13 +18,18 @@ pub struct DiscoveryEngine {
 }
 
 impl DiscoveryEngine {
-    pub fn new(gmgn: Arc<GmgnService>) -> Self {
+    pub fn new() -> Self {
         Self {
-            gmgn,
+            python_gmgn: PythonGmgnClient::new(),
             risk_algo: TokenRiskAlgorithm::new(),
             min_liquidity: 5000.0,
             max_risk_score: 70.0,
         }
+    }
+
+    /// 兼容旧接口
+    pub fn with_gmgn(_gmgn: Arc<crate::services::GmgnService>) -> Self {
+        Self::new()
     }
 
     pub fn with_min_liquidity(mut self, liquidity: f64) -> Self {
@@ -37,12 +43,32 @@ impl DiscoveryEngine {
     }
 
     /// 获取新交易对
+    /// 使用 Python GMGN 客户端
     pub async fn get_new_pairs(&self, chain: Chain, limit: u32) -> anyhow::Result<Vec<NewPair>> {
-        let pairs = self.gmgn.get_new_pairs(chain, limit).await?;
-        info!("Found {} new pairs on {}", pairs.len(), chain);
-        Ok(pairs)
+        match self.python_gmgn.get_new_pairs(chain, limit).await {
+            Ok(pairs) => {
+                info!(
+                    "Found {} new pairs on {} via Python GMGN",
+                    pairs.len(),
+                    chain
+                );
+                Ok(pairs)
+            }
+            Err(e) => {
+                warn!("Python GMGN client failed: {}", e);
+                Err(e)
+            }
+        }
     }
+}
 
+impl Default for DiscoveryEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DiscoveryEngine {
     /// 获取筛选后的新交易对
     pub async fn get_filtered_pairs(
         &self,
@@ -102,7 +128,7 @@ impl DiscoveryEngine {
             liquidity_usd: pair.current_liquidity,
             top10_holder_percent: 50.0, // 新币通常集中度较高
             top1_holder_percent: 20.0,
-            is_verified: false, // 新币通常未验证
+            is_verified: false,      // 新币通常未验证
             has_mint_function: true, // 假设有
             has_blacklist: false,
             has_trading_cooldown: false,
@@ -115,7 +141,9 @@ impl DiscoveryEngine {
             token_age_hours: self.calculate_age_hours(pair),
         };
 
-        let (risk_score, _) = self.risk_algo.calculate_risk_score(&pair.token, &risk_analysis);
+        let (risk_score, _) = self
+            .risk_algo
+            .calculate_risk_score(&pair.token, &risk_analysis);
         pair.rug_risk = risk_score;
 
         Ok(())
@@ -201,28 +229,28 @@ impl DiscoveryEngine {
     // ==================== Pump.Fun 监控 ====================
 
     /// 获取 Pump.Fun 代币列表
-    pub async fn get_pump_tokens(&self, chain: Chain, limit: u32) -> anyhow::Result<Vec<PumpToken>> {
-        let tokens = self.gmgn.get_pump_tokens(chain, limit).await?;
-        info!("Found {} Pump.fun tokens on {}", tokens.len(), chain);
-        Ok(tokens)
+    /// 注意: 此功能暂不可用 (GMGN API 被 Cloudflare 阻止)
+    pub async fn get_pump_tokens(
+        &self,
+        chain: Chain,
+        _limit: u32,
+    ) -> anyhow::Result<Vec<PumpToken>> {
+        warn!("get_pump_tokens is currently unavailable (GMGN API blocked by Cloudflare)");
+        info!("Returning empty Pump.fun tokens list for {}", chain);
+        Ok(Vec::new())
     }
 
     /// 按联合曲线进度筛选 Pump.Fun 代币
+    /// 注意: 此功能暂不可用 (GMGN API 被 Cloudflare 阻止)
     pub async fn get_pump_by_progress(
         &self,
         chain: Chain,
-        min_progress: f64,
-        max_progress: f64,
+        _min_progress: f64,
+        _max_progress: f64,
     ) -> anyhow::Result<Vec<PumpToken>> {
-        let tokens = self.gmgn.get_pump_by_progress(chain, min_progress, max_progress).await?;
-        info!(
-            "Found {} Pump.fun tokens with progress {}-{}% on {}",
-            tokens.len(),
-            min_progress,
-            max_progress,
-            chain
-        );
-        Ok(tokens)
+        warn!("get_pump_by_progress is currently unavailable (GMGN API blocked by Cloudflare)");
+        info!("Returning empty Pump.fun tokens list for {}", chain);
+        Ok(Vec::new())
     }
 
     /// 获取即将毕业的 Pump.Fun 代币 (进度 80-100%)
@@ -238,14 +266,22 @@ impl DiscoveryEngine {
     // ==================== 狙击信号检测 ====================
 
     /// 获取被狙击的代币
-    pub async fn get_sniped_tokens(&self, chain: Chain, limit: u32) -> anyhow::Result<Vec<SnipedToken>> {
-        let tokens = self.gmgn.get_sniped_tokens(chain, limit).await?;
-        info!("Found {} sniped tokens on {}", tokens.len(), chain);
-        Ok(tokens)
+    /// 注意: 此功能暂不可用 (GMGN API 被 Cloudflare 阻止)
+    pub async fn get_sniped_tokens(
+        &self,
+        chain: Chain,
+        _limit: u32,
+    ) -> anyhow::Result<Vec<SnipedToken>> {
+        warn!("get_sniped_tokens is currently unavailable (GMGN API blocked by Cloudflare)");
+        info!("Returning empty sniped tokens list for {}", chain);
+        Ok(Vec::new())
     }
 
     /// 检测新交易对的狙击信号
-    pub async fn detect_snipe_signals(&self, pairs: &[NewPair]) -> anyhow::Result<Vec<SnipeSignal>> {
+    pub async fn detect_snipe_signals(
+        &self,
+        pairs: &[NewPair],
+    ) -> anyhow::Result<Vec<SnipeSignal>> {
         let mut signals = Vec::new();
 
         for pair in pairs {
@@ -258,10 +294,7 @@ impl DiscoveryEngine {
                     strength,
                     detected_at: chrono::Utc::now(),
                     related_wallets: Vec::new(),
-                    description: format!(
-                        "{} 个早期买家在代币创建后立即买入",
-                        pair.early_buyers
-                    ),
+                    description: format!("{} 个早期买家在代币创建后立即买入", pair.early_buyers),
                 });
             }
 
@@ -279,7 +312,8 @@ impl DiscoveryEngine {
 
             // 检测流动性异常
             if pair.current_liquidity > pair.initial_liquidity * 2.0 {
-                let change_percent = (pair.current_liquidity / pair.initial_liquidity - 1.0) * 100.0;
+                let change_percent =
+                    (pair.current_liquidity / pair.initial_liquidity - 1.0) * 100.0;
                 signals.push(SnipeSignal {
                     token: pair.token.clone(),
                     signal_type: SnipeSignalType::LiquidityAnomaly,
@@ -333,7 +367,7 @@ impl DiscoveryEngine {
         // 获取各类数据
         let new_pairs = self.get_new_pairs(chain, 20).await?;
         let pump_tokens = self.get_pump_tokens(chain, 20).await.unwrap_or_default();
-        let sniped_tokens = self.get_sniped_tokens(chain, 20).await.unwrap_or_default();
+        let _sniped_tokens = self.get_sniped_tokens(chain, 20).await.unwrap_or_default();
         let snipe_signals = self.detect_snipe_signals(&new_pairs).await?;
 
         // 统计

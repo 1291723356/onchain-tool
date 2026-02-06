@@ -6,7 +6,7 @@ use common::{Chain, Token, TrendingToken};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
-use tracing::{debug, error, warn};
+use tracing::{debug, info, warn};
 
 /// DexScreener API 客户端
 pub struct DexScreenerService {
@@ -41,10 +41,7 @@ impl DexScreenerService {
     /// 获取代币信息
     pub async fn get_token_info(&self, address: &str, chain: Chain) -> Result<Option<DexToken>> {
         let chain_id = Self::chain_id(&chain);
-        let url = format!(
-            "{}/latest/dex/tokens/{}",
-            self.base_url, address
-        );
+        let url = format!("{}/latest/dex/tokens/{}", self.base_url, address);
 
         debug!("Fetching token info from DexScreener: {}", url);
 
@@ -77,11 +74,7 @@ impl DexScreenerService {
             })
             .collect();
 
-        let url = format!(
-            "{}/latest/dex/search?q={}",
-            self.base_url,
-            encoded_query
-        );
+        let url = format!("{}/latest/dex/search?q={}", self.base_url, encoded_query);
 
         debug!("Searching tokens on DexScreener: {}", url);
 
@@ -98,9 +91,7 @@ impl DexScreenerService {
         Ok(data
             .pairs
             .into_iter()
-            .filter_map(|p| {
-                Chain::from_str(&p.chain_id).map(|chain| p.into_dex_token(chain))
-            })
+            .filter_map(|p| Chain::from_str(&p.chain_id).map(|chain| p.into_dex_token(chain)))
             .collect())
     }
 
@@ -126,53 +117,90 @@ impl DexScreenerService {
         Ok(data.pair)
     }
 
-    /// 获取热门代币 (通过搜索热门关键词)
-    pub async fn get_trending_tokens(&self, chain: Chain, limit: u32) -> Result<Vec<TrendingToken>> {
-        // DexScreener 没有直接的 trending API，使用搜索作为替代
+    /// 获取热门代币 (通过 boosted tokens API)
+    pub async fn get_trending_tokens(
+        &self,
+        chain: Chain,
+        limit: u32,
+    ) -> Result<Vec<TrendingToken>> {
         let chain_id = Self::chain_id(&chain);
 
-        // 搜索该链上的代币
-        let url = format!(
-            "{}/latest/dex/search?q={}",
-            self.base_url, chain_id
-        );
+        // 使用 DexScreener 的 boosted tokens API
+        let url = "https://api.dexscreener.com/token-boosts/top/v1";
 
-        let response = self.client.get(&url).send().await?;
+        debug!("Fetching trending tokens from DexScreener: {}", url);
+
+        let response = self.client.get(url).send().await?;
 
         if !response.status().is_success() {
+            warn!("DexScreener boosted API returned {}", response.status());
             return Ok(Vec::new());
         }
 
-        let data: DexSearchResponse = response.json().await?;
+        let data: Vec<DexBoostedToken> = response.json().await?;
 
-        // 按交易量排序
-        let mut pairs: Vec<_> = data
-            .pairs
+        // 过滤指定链的代币
+        let filtered: Vec<_> = data
             .into_iter()
-            .filter(|p| p.chain_id == chain_id)
+            .filter(|t| t.chain_id == chain_id)
+            .take(limit as usize)
             .collect();
 
-        pairs.sort_by(|a, b| {
-            b.volume_24h
-                .partial_cmp(&a.volume_24h)
-                .unwrap_or(std::cmp::Ordering::Equal)
-        });
+        // 获取每个代币的详细信息
+        let mut trending = Vec::new();
+        for (i, boosted) in filtered.into_iter().enumerate() {
+            // 调用 token info API 获取详细信息
+            let token_info = self
+                .get_token_info(&boosted.token_address, chain)
+                .await
+                .ok()
+                .flatten();
 
-        Ok(pairs
-            .into_iter()
-            .take(limit as usize)
-            .enumerate()
-            .map(|(i, p)| p.into_trending_token(chain, (i + 1) as u32))
-            .collect())
+            let token = if let Some(info) = token_info {
+                let mut t = Token::new(info.address, chain, info.symbol, info.name);
+                t.price_usd = info.price_usd;
+                t.volume_24h = info.volume_24h;
+                t.market_cap = info.market_cap;
+                t.price_change_24h = info.price_change_24h;
+                t
+            } else {
+                let mut t = Token::new(
+                    boosted.token_address.clone(),
+                    chain,
+                    "".to_string(),
+                    "".to_string(),
+                );
+                t.price_usd = 0.0;
+                t.volume_24h = 0.0;
+                t.market_cap = 0.0;
+                t
+            };
+
+            trending.push(TrendingToken {
+                token,
+                rank: (i + 1) as u32,
+                rank_change: 0,
+                trending_score: boosted.total_amount as f64,
+                buy_pressure: 0.5,
+                smart_money_flow: 0.0,
+                unique_buyers_24h: 0,
+                unique_sellers_24h: 0,
+                large_txs_24h: 0,
+            });
+        }
+
+        info!(
+            "Fetched {} trending tokens from DexScreener for {}",
+            trending.len(),
+            chain
+        );
+        Ok(trending)
     }
 
     /// 获取新创建的交易对
     pub async fn get_new_pairs(&self, chain: Chain, limit: u32) -> Result<Vec<DexPair>> {
         let chain_id = Self::chain_id(&chain);
-        let url = format!(
-            "{}/latest/dex/pairs/{}",
-            self.base_url, chain_id
-        );
+        let url = format!("{}/latest/dex/pairs/{}", self.base_url, chain_id);
 
         debug!("Fetching new pairs from DexScreener: {}", url);
 
@@ -223,6 +251,20 @@ struct DexPairsResponse {
     pairs: Vec<DexPair>,
 }
 
+/// DexScreener Boosted Token
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct DexBoostedToken {
+    chain_id: String,
+    token_address: String,
+    #[serde(default)]
+    icon: Option<String>,
+    #[serde(default)]
+    description: Option<String>,
+    #[serde(default)]
+    total_amount: u64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct DexPairData {
@@ -239,13 +281,15 @@ struct DexPairData {
     #[serde(default)]
     price_usd: Option<String>,
     #[serde(default)]
-    price_change_24h: Option<f64>,
-    #[serde(default, rename = "volume")]
-    volume_24h: f64,
+    price_change: Option<DexPriceChange>,
+    #[serde(default)]
+    volume: Option<DexVolume>,
     #[serde(default)]
     liquidity: Option<DexLiquidity>,
     #[serde(default)]
     fdv: Option<f64>,
+    #[serde(default)]
+    market_cap: Option<f64>,
     #[serde(default)]
     pair_created_at: Option<i64>,
     #[serde(default)]
@@ -273,6 +317,30 @@ struct DexLiquidity {
 }
 
 #[derive(Debug, Clone, Default, Deserialize)]
+struct DexVolume {
+    #[serde(default)]
+    h24: f64,
+    #[serde(default)]
+    h6: f64,
+    #[serde(default)]
+    h1: f64,
+    #[serde(default)]
+    m5: f64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+struct DexPriceChange {
+    #[serde(default)]
+    h24: f64,
+    #[serde(default)]
+    h6: f64,
+    #[serde(default)]
+    h1: f64,
+    #[serde(default)]
+    m5: f64,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
 struct DexTxns {
     #[serde(default)]
     h24: DexTxnCount,
@@ -294,7 +362,9 @@ impl DexPairData {
             .unwrap_or(0.0);
 
         let liquidity = self.liquidity.map(|l| l.usd).unwrap_or(0.0);
-        let market_cap = self.fdv.unwrap_or(0.0);
+        let market_cap = self.market_cap.or(self.fdv).unwrap_or(0.0);
+        let volume_24h = self.volume.as_ref().map(|v| v.h24).unwrap_or(0.0);
+        let price_change_24h = self.price_change.as_ref().map(|p| p.h24).unwrap_or(0.0);
 
         DexToken {
             address: self.base_token.address,
@@ -302,8 +372,8 @@ impl DexPairData {
             name: self.base_token.name,
             chain,
             price_usd: price,
-            price_change_24h: self.price_change_24h.unwrap_or(0.0),
-            volume_24h: self.volume_24h,
+            price_change_24h,
+            volume_24h,
             liquidity_usd: liquidity,
             market_cap,
             pair_address: self.pair_address,
@@ -317,12 +387,12 @@ impl DexPairData {
     fn into_trending_token(self, chain: Chain, rank: u32) -> TrendingToken {
         let dex_token = self.into_dex_token(chain);
 
-        let token = Token::new(
-            dex_token.address,
-            chain,
-            dex_token.symbol,
-            dex_token.name,
-        );
+        let mut token = Token::new(dex_token.address, chain, dex_token.symbol, dex_token.name);
+        // 填充价格和市值数据
+        token.price_usd = dex_token.price_usd;
+        token.market_cap = dex_token.market_cap;
+        token.volume_24h = dex_token.volume_24h;
+        token.price_change_24h = dex_token.price_change_24h;
 
         let total_txns = dex_token.buys_24h + dex_token.sells_24h;
         let buy_pressure = if total_txns > 0 {
@@ -446,14 +516,25 @@ mod tests {
             },
             quote_token: DexTokenData::default(),
             price_usd: Some("1.5".to_string()),
-            price_change_24h: Some(10.5),
-            volume_24h: 50000.0,
+            price_change: Some(DexPriceChange {
+                h24: 10.5,
+                h6: 5.0,
+                h1: 2.0,
+                m5: 0.5,
+            }),
+            volume: Some(DexVolume {
+                h24: 50000.0,
+                h6: 20000.0,
+                h1: 5000.0,
+                m5: 1000.0,
+            }),
             liquidity: Some(DexLiquidity {
                 usd: 100000.0,
                 base: 0.0,
                 quote: 0.0,
             }),
             fdv: Some(1000000.0),
+            market_cap: None,
             pair_created_at: Some(1700000000),
             txns: Some(DexTxns {
                 h24: DexTxnCount {

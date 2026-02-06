@@ -1,9 +1,9 @@
 //! 实时信号流组件
 
-use common::types::Signal as TradingSignal;
-use leptos::*;
 use crate::components::cards::SignalCard;
 use crate::components::common::EmptyState;
+use common::types::Signal as TradingSignal;
+use leptos::*;
 
 /// 信号流组件
 #[component]

@@ -1,10 +1,10 @@
 //! 地址卡片
 
-use common::types::WalletAddress;
-use leptos::*;
 use crate::components::badges::{ChainBadge, GradeBadge};
 use crate::components::cards::GlassCard;
-use crate::utils::format::{format_usd, format_percent, format_address};
+use crate::utils::format::{format_address, format_percent, format_usd};
+use common::types::WalletAddress;
+use leptos::*;
 
 /// 地址卡片组件
 #[component]

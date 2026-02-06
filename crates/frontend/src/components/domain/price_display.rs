@@ -1,7 +1,7 @@
 //! 价格显示组件
 
+use crate::utils::format::{format_percent, format_usd};
 use leptos::*;
-use crate::utils::format::{format_usd, format_percent};
 
 /// 显示尺寸
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -31,12 +31,14 @@ pub fn PriceDisplay(
     };
 
     let change_color = change_24h.map(|c| {
-        if c >= 0.0 { "var(--accent-green)" } else { "var(--accent-red)" }
+        if c >= 0.0 {
+            "var(--accent-green)"
+        } else {
+            "var(--accent-red)"
+        }
     });
 
-    let change_icon = change_24h.map(|c| {
-        if c >= 0.0 { "↑" } else { "↓" }
-    });
+    let change_icon = change_24h.map(|c| if c >= 0.0 { "↑" } else { "↓" });
 
     view! {
         <div style="display: flex; align-items: baseline; gap: var(--spacing-sm);">
@@ -75,7 +77,11 @@ pub fn PnlDisplay(
         DisplaySize::Large => "24px",
     };
 
-    let color = if value >= 0.0 { "var(--accent-green)" } else { "var(--accent-red)" };
+    let color = if value >= 0.0 {
+        "var(--accent-green)"
+    } else {
+        "var(--accent-red)"
+    };
     let prefix = if value >= 0.0 { "+" } else { "" };
 
     view! {

@@ -13,11 +13,21 @@ pub fn ChainBadge(
     show_name: bool,
 ) -> impl IntoView {
     let (icon, name, color, bg_color) = match chain {
-        Chain::Solana => ("currency_bitcoin", "Solana", "#9945FF", "rgba(153, 69, 255, 0.15)"),
+        Chain::Solana => (
+            "currency_bitcoin",
+            "Solana",
+            "#9945FF",
+            "rgba(153, 69, 255, 0.15)",
+        ),
         Chain::Ethereum => ("diamond", "Ethereum", "#627EEA", "rgba(98, 126, 234, 0.15)"),
         Chain::Bsc => ("hexagon", "BSC", "#F0B90B", "rgba(240, 185, 11, 0.15)"),
         Chain::Base => ("circle", "Base", "#0052FF", "rgba(0, 82, 255, 0.15)"),
-        Chain::Tron => ("change_history", "Tron", "#FF0013", "rgba(255, 0, 19, 0.15)"),
+        Chain::Tron => (
+            "change_history",
+            "Tron",
+            "#FF0013",
+            "rgba(255, 0, 19, 0.15)",
+        ),
     };
 
     view! {

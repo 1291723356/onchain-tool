@@ -23,8 +23,16 @@ pub fn GradeBadge(
 ) -> impl IntoView {
     let (bg_color, text_color, glow) = match grade {
         AddressGrade::S => ("var(--accent-purple)", "#fff", "var(--shadow-glow-purple)"),
-        AddressGrade::A => ("var(--accent-green)", "var(--bg-primary)", "var(--shadow-glow-green)"),
-        AddressGrade::B => ("var(--accent-cyan)", "var(--bg-primary)", "var(--shadow-glow-cyan)"),
+        AddressGrade::A => (
+            "var(--accent-green)",
+            "var(--bg-primary)",
+            "var(--shadow-glow-green)",
+        ),
+        AddressGrade::B => (
+            "var(--accent-cyan)",
+            "var(--bg-primary)",
+            "var(--shadow-glow-cyan)",
+        ),
         AddressGrade::C => ("var(--text-muted)", "#fff", "none"),
         AddressGrade::D => ("var(--accent-red)", "#fff", "none"),
     };

@@ -95,11 +95,7 @@ pub struct CacheManager {
 }
 
 impl CacheManager {
-    pub fn new(
-        addresses_ttl: u64,
-        tokens_ttl: u64,
-        trending_ttl: u64,
-    ) -> Self {
+    pub fn new(addresses_ttl: u64, tokens_ttl: u64, trending_ttl: u64) -> Self {
         Self {
             addresses: CacheService::new(addresses_ttl),
             tokens: CacheService::new(tokens_ttl),

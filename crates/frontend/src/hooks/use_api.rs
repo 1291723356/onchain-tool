@@ -76,32 +76,36 @@ where
 }
 
 /// 手动触发的 API 请求 Hook
-pub fn use_api_manual<T>() -> (UseApiState<T>, impl Fn(std::pin::Pin<Box<dyn Future<Output = Result<T, crate::api::ApiError>>>>))
+pub fn use_api_manual<T>() -> (
+    UseApiState<T>,
+    impl Fn(std::pin::Pin<Box<dyn Future<Output = Result<T, crate::api::ApiError>>>>),
+)
 where
     T: Clone + 'static,
 {
     let state = UseApiState::new();
     let state_clone = state.clone();
 
-    let trigger = move |fetch: std::pin::Pin<Box<dyn Future<Output = Result<T, crate::api::ApiError>>>>| {
-        let state = state_clone.clone();
+    let trigger =
+        move |fetch: std::pin::Pin<Box<dyn Future<Output = Result<T, crate::api::ApiError>>>>| {
+            let state = state_clone.clone();
 
-        wasm_bindgen_futures::spawn_local(async move {
-            state.loading.set(true);
-            state.error.set(None);
+            wasm_bindgen_futures::spawn_local(async move {
+                state.loading.set(true);
+                state.error.set(None);
 
-            match fetch.await {
-                Ok(data) => {
-                    state.data.set(Some(data));
+                match fetch.await {
+                    Ok(data) => {
+                        state.data.set(Some(data));
+                    }
+                    Err(e) => {
+                        state.error.set(Some(e.message));
+                    }
                 }
-                Err(e) => {
-                    state.error.set(Some(e.message));
-                }
-            }
 
-            state.loading.set(false);
-        });
-    };
+                state.loading.set(false);
+            });
+        };
 
     (state, trigger)
 }

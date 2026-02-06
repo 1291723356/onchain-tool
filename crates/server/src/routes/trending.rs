@@ -19,7 +19,10 @@ pub async fn get_trending_tokens(
         .unwrap_or(Chain::Solana);
     let limit = query.limit.unwrap_or(20);
 
-    let tokens = state.trending_analyzer.get_trending_tokens(chain, limit).await?;
+    let tokens = state
+        .trending_analyzer
+        .get_trending_tokens(chain, limit)
+        .await?;
 
     Ok(HttpResponse::Ok().json(TrendingResponse {
         success: true,

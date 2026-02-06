@@ -42,7 +42,7 @@ pub fn format_address(address: &str) -> String {
     if address.len() <= 12 {
         address.to_string()
     } else {
-        format!("{}...{}", &address[..6], &address[address.len()-4..])
+        format!("{}...{}", &address[..6], &address[address.len() - 4..])
     }
 }
 

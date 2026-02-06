@@ -1,7 +1,7 @@
 //! Grok AI API 服务封装
 
 use anyhow::Result;
-use common::{AiAnalysisResponse, Chain, Token};
+use common::{AiAnalysisResponse, Token};
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -36,7 +36,11 @@ impl GrokService {
     }
 
     /// 分析代币
-    pub async fn analyze_token(&self, token: &Token, context: Option<&str>) -> Result<AiAnalysisResponse> {
+    pub async fn analyze_token(
+        &self,
+        token: &Token,
+        context: Option<&str>,
+    ) -> Result<AiAnalysisResponse> {
         let prompt = self.build_token_analysis_prompt(token, context);
         let response = self.chat_completion(&prompt).await?;
 
@@ -88,7 +92,9 @@ impl GrokService {
             messages: vec![
                 GrokMessage {
                     role: "system".to_string(),
-                    content: "你是一个专业的加密货币分析师，擅长分析链上数据和代币风险。请用中文回答。".to_string(),
+                    content:
+                        "你是一个专业的加密货币分析师，擅长分析链上数据和代币风险。请用中文回答。"
+                            .to_string(),
                 },
                 GrokMessage {
                     role: "user".to_string(),
@@ -221,11 +227,18 @@ impl GrokService {
         for line in response.lines() {
             let trimmed = line.trim();
             if trimmed.starts_with('-') || trimmed.starts_with('•') || trimmed.starts_with('*') {
-                let point = trimmed.trim_start_matches(|c| c == '-' || c == '•' || c == '*' || c == ' ');
+                let point =
+                    trimmed.trim_start_matches(|c| c == '-' || c == '•' || c == '*' || c == ' ');
                 if !point.is_empty() && point.len() < 200 {
                     points.push(point.to_string());
                 }
-            } else if trimmed.len() > 1 && trimmed.chars().next().map(|c| c.is_numeric()).unwrap_or(false) {
+            } else if trimmed.len() > 1
+                && trimmed
+                    .chars()
+                    .next()
+                    .map(|c| c.is_numeric())
+                    .unwrap_or(false)
+            {
                 if let Some(pos) = trimmed.find('.') {
                     let point = trimmed[pos + 1..].trim();
                     if !point.is_empty() && point.len() < 200 {

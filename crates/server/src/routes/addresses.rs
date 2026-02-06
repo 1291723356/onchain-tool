@@ -1,6 +1,6 @@
 //! 地址相关 API 路由
 
-use crate::error::{ApiError, ApiResult};
+use crate::error::ApiResult;
 use crate::AppState;
 use actix_web::{get, post, web, HttpResponse};
 use common::{AddressFilter, Chain};
@@ -42,7 +42,10 @@ pub async fn get_top_addresses(
     let chain = query.chain.as_ref().and_then(|c| Chain::from_str(c));
     let limit = query.limit.unwrap_or(20);
 
-    let addresses = state.address_screener.get_top_addresses(chain, limit).await?;
+    let addresses = state
+        .address_screener
+        .get_top_addresses(chain, limit)
+        .await?;
     let total = addresses.len() as u32;
 
     Ok(HttpResponse::Ok().json(AddressListResponse {
@@ -89,6 +92,33 @@ pub async fn get_grade_distribution(
     Ok(HttpResponse::Ok().json(serde_json::json!({
         "success": true,
         "data": distribution
+    })))
+}
+
+/// 获取地址统计
+#[get("/api/addresses/stats")]
+pub async fn get_address_stats(
+    state: web::Data<AppState>,
+    query: web::Query<ChainQuery>,
+) -> ApiResult<HttpResponse> {
+    let chain = query.chain.as_ref().and_then(|c| Chain::from_str(c));
+
+    // 获取总数
+    let total = state.repo.count_addresses().await.unwrap_or(0) as u32;
+
+    // 获取等级分布
+    let distribution = state.address_screener.get_grade_distribution(chain).await?;
+
+    // 计算聪明钱数量 (A级及以上)
+    let smart_money_count = distribution.s + distribution.a;
+
+    Ok(HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "data": {
+            "total": total,
+            "smart_money_count": smart_money_count,
+            "distribution": distribution
+        }
     })))
 }
 

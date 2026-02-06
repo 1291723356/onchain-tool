@@ -4,7 +4,6 @@ use super::{ChainScanner, ScanEvent, ScannerConfig, ScannerStats};
 use crate::scanner::smart_money_tracker::SmartMoneyTracker;
 use async_trait::async_trait;
 use common::Chain;
-use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -112,12 +111,7 @@ impl TronScanner {
     async fn get_latest_block(&self, client: &reqwest::Client) -> anyhow::Result<u64> {
         let url = format!("{}/wallet/getnowblock", self.config.http_url);
 
-        let response: Value = client
-            .get(&url)
-            .send()
-            .await?
-            .json()
-            .await?;
+        let response: Value = client.get(&url).send().await?.json().await?;
 
         let block_num = response
             .get("block_header")
@@ -159,7 +153,10 @@ impl TronScanner {
             }
         }
 
-        debug!("Processed Tron block {} with {} transactions", block_num, tx_count);
+        debug!(
+            "Processed Tron block {} with {} transactions",
+            block_num, tx_count
+        );
 
         Ok(())
     }
@@ -171,10 +168,7 @@ impl TronScanner {
         block_num: u64,
         event_tx: &broadcast::Sender<ScanEvent>,
     ) -> anyhow::Result<()> {
-        let tx_id = tx
-            .get("txID")
-            .and_then(|t| t.as_str())
-            .unwrap_or("");
+        let tx_id = tx.get("txID").and_then(|t| t.as_str()).unwrap_or("");
 
         let raw_data = tx.get("raw_data");
         if raw_data.is_none() {
@@ -192,10 +186,7 @@ impl TronScanner {
         }
         let contract = contract.unwrap();
 
-        let contract_type = contract
-            .get("type")
-            .and_then(|t| t.as_str())
-            .unwrap_or("");
+        let contract_type = contract.get("type").and_then(|t| t.as_str()).unwrap_or("");
 
         // 只处理智能合约调用
         if contract_type != "TriggerSmartContract" {
@@ -218,10 +209,7 @@ impl TronScanner {
             .and_then(|a| a.as_str())
             .unwrap_or("");
 
-        let data = parameter
-            .get("data")
-            .and_then(|d| d.as_str())
-            .unwrap_or("");
+        let data = parameter.get("data").and_then(|d| d.as_str()).unwrap_or("");
 
         let mut stats = self.stats.write().await;
         stats.transactions_scanned += 1;
@@ -301,12 +289,10 @@ impl TronScanner {
 
     /// 检查是否是 DEX 合约
     fn is_dex_contract(&self, address: &str) -> bool {
-        let dex_contracts = [
-            SUNSWAP_V2_ROUTER,
-            SUNSWAP_V3_ROUTER,
-            JUSTSWAP_ROUTER,
-        ];
-        dex_contracts.iter().any(|&c| c.eq_ignore_ascii_case(address))
+        let dex_contracts = [SUNSWAP_V2_ROUTER, SUNSWAP_V3_ROUTER, JUSTSWAP_ROUTER];
+        dex_contracts
+            .iter()
+            .any(|&c| c.eq_ignore_ascii_case(address))
     }
 
     /// 解析 DEX 交易
@@ -333,7 +319,7 @@ impl TronScanner {
             "7ff36ab5" | // swapExactETHForTokens
             "4a25d94a" | // swapTokensForExactETH
             "18cbafe5" | // swapExactTokensForETH
-            "fb3bdb41"   // swapETHForExactTokens
+            "fb3bdb41" // swapETHForExactTokens
         );
 
         if !is_swap {

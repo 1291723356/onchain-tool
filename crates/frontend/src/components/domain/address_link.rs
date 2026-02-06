@@ -1,9 +1,9 @@
 //! 地址链接组件
 
-use leptos::*;
-use common::types::Chain;
 use crate::components::common::use_toast;
 use crate::utils::format::format_address;
+use common::types::Chain;
+use leptos::*;
 
 /// 可复制的地址组件
 #[component]

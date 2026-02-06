@@ -1,13 +1,13 @@
 //! 新币发现页面
 
-use leptos::*;
 use crate::api::{DiscoveryApi, NewPairsFilterParams};
-use crate::components::layout::PageContainer;
-use crate::components::common::{EmptyState, Loading};
 use crate::components::badges::{ChainBadge, RiskBadge};
+use crate::components::common::{EmptyState, Loading};
+use crate::components::layout::PageContainer;
 use crate::state::use_app_state;
-use crate::utils::format::{format_usd, format_address};
+use crate::utils::format::{format_address, format_usd};
 use common::types::{Chain, NewPair, RiskLevel};
+use leptos::*;
 
 /// 筛选类型
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -58,7 +58,8 @@ pub fn DiscoveryPage() -> impl IntoView {
                             dex: Some(dex),
                             limit: Some(50),
                             ..Default::default()
-                        }).await
+                        })
+                        .await
                     }
                 }
                 FilterType::SmartMoney => DiscoveryApi::smart_money_picks(chain, Some(50)).await,
@@ -69,7 +70,8 @@ pub fn DiscoveryPage() -> impl IntoView {
                         min_liquidity: Some(50000.0),
                         limit: Some(50),
                         ..Default::default()
-                    }).await
+                    })
+                    .await
                 }
             };
 

@@ -113,7 +113,9 @@ mod tests {
         assert!(is_valid_eth_address(
             "0x1234567890abcdef1234567890abcdef12345678"
         ));
-        assert!(!is_valid_eth_address("1234567890abcdef1234567890abcdef12345678"));
+        assert!(!is_valid_eth_address(
+            "1234567890abcdef1234567890abcdef12345678"
+        ));
         assert!(!is_valid_eth_address("0x123"));
     }
 }

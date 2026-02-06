@@ -1,30 +1,33 @@
 //! 地址筛选器
 
 use crate::algorithms::AddressScoringAlgorithm;
-use crate::services::GmgnService;
+use crate::services::DataAggregator;
 use common::{AddressFilter, AddressGrade, Chain, WalletAddress};
 use db::Repository;
 use std::sync::Arc;
-use tracing::{debug, info, warn};
+use tracing::{info, warn};
 
 /// 地址筛选器
 pub struct AddressScreener {
-    gmgn: Arc<GmgnService>,
+    data_aggregator: Arc<DataAggregator>,
     repo: Arc<Repository>,
     scoring_algo: AddressScoringAlgorithm,
 }
 
 impl AddressScreener {
-    pub fn new(gmgn: Arc<GmgnService>, repo: Arc<Repository>) -> Self {
+    pub fn new(data_aggregator: Arc<DataAggregator>, repo: Arc<Repository>) -> Self {
         Self {
-            gmgn,
+            data_aggregator,
             repo,
             scoring_algo: AddressScoringAlgorithm::new(),
         }
     }
 
     /// 筛选地址
-    pub async fn screen_addresses(&self, filter: AddressFilter) -> anyhow::Result<Vec<WalletAddress>> {
+    pub async fn screen_addresses(
+        &self,
+        filter: AddressFilter,
+    ) -> anyhow::Result<Vec<WalletAddress>> {
         let addresses = self.repo.get_addresses(filter).await?;
         Ok(addresses)
     }
@@ -56,8 +59,13 @@ impl AddressScreener {
             }
         }
 
-        // 从 GMGN 获取最新数据
-        let mut wallet = self.gmgn.get_wallet_info(address, chain).await?;
+        // 从 DataAggregator 获取最新数据 (自动降级)
+        let (mut wallet, source) = self.data_aggregator.get_wallet_info(address, chain).await?;
+
+        info!(
+            "Wallet info fetched from {:?} for {} on {}",
+            source, address, chain
+        );
 
         // 计算评分
         self.scoring_algo.score_address(&mut wallet);
@@ -137,7 +145,10 @@ impl AddressScreener {
     }
 
     /// 按等级统计地址
-    pub async fn get_grade_distribution(&self, chain: Option<Chain>) -> anyhow::Result<GradeDistribution> {
+    pub async fn get_grade_distribution(
+        &self,
+        chain: Option<Chain>,
+    ) -> anyhow::Result<GradeDistribution> {
         let filter = AddressFilter {
             chain,
             ..Default::default()
@@ -156,6 +167,17 @@ impl AddressScreener {
         }
 
         Ok(dist)
+    }
+
+    /// 获取钱包持仓
+    pub async fn get_wallet_holdings(
+        &self,
+        address: &str,
+        chain: Chain,
+    ) -> anyhow::Result<Vec<common::TokenHolding>> {
+        self.data_aggregator
+            .get_wallet_holdings(address, chain)
+            .await
     }
 }
 

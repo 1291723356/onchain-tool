@@ -2,18 +2,18 @@
 
 use crate::algorithms::{TokenRiskAlgorithm, TokenRiskAnalysis};
 use crate::scanner::ScanEvent;
-use crate::services::GmgnService;
+use crate::services::DataAggregator;
 use common::{Chain, Signal, SignalStrength, SignalType};
 use db::Repository;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::{broadcast, RwLock};
-use tracing::{debug, error, info, warn};
+use tracing::{debug, error, info};
 
 /// 信号处理引擎
 pub struct SignalProcessor {
-    gmgn: Arc<GmgnService>,
+    data_aggregator: Arc<DataAggregator>,
     repo: Arc<Repository>,
     risk_algo: TokenRiskAlgorithm,
     /// 信号输出通道
@@ -68,14 +68,14 @@ impl Default for SignalProcessorConfig {
 
 impl SignalProcessor {
     pub fn new(
-        gmgn: Arc<GmgnService>,
+        data_aggregator: Arc<DataAggregator>,
         repo: Arc<Repository>,
         config: SignalProcessorConfig,
     ) -> (Self, broadcast::Receiver<Signal>) {
         let (signal_tx, signal_rx) = broadcast::channel(1000);
 
         let processor = Self {
-            gmgn,
+            data_aggregator,
             repo,
             risk_algo: TokenRiskAlgorithm::new(),
             signal_tx,
@@ -268,10 +268,7 @@ impl SignalProcessor {
         // 检查代币风险
         let risk = self.get_token_risk(token_address, chain).await;
         if risk.0 > self.config.max_risk_score {
-            debug!(
-                "Token {} risk too high: {:.1}",
-                token_symbol, risk.0
-            );
+            debug!("Token {} risk too high: {:.1}", token_symbol, risk.0);
             return None;
         }
 
@@ -370,16 +367,13 @@ impl SignalProcessor {
         &self,
         chain: Chain,
         token_address: &str,
-        pair_address: &str,
+        _pair_address: &str,
         dex: &str,
         initial_liquidity: f64,
         tx_hash: &str,
     ) -> Option<Signal> {
         // 新币默认高风险，但仍然通知
-        let description = format!(
-            "新代币上线 {} - 初始流动性 ${:.0}",
-            dex, initial_liquidity
-        );
+        let description = format!("新代币上线 {} - 初始流动性 ${:.0}", dex, initial_liquidity);
 
         let strength = if initial_liquidity >= 50_000.0 {
             50.0
@@ -497,7 +491,12 @@ impl SignalProcessor {
         let ai_note = format!(
             "多聪明钱共识信号：{} 个高质量地址同时买入，这是非常强的看涨信号。参与地址：{}",
             smart_money_count,
-            wallets.iter().take(3).map(|w| &w[..8]).collect::<Vec<_>>().join(", ")
+            wallets
+                .iter()
+                .take(3)
+                .map(|w| &w[..8])
+                .collect::<Vec<_>>()
+                .join(", ")
         );
         signal.ai_analysis = Some(ai_note);
 
@@ -510,7 +509,7 @@ impl SignalProcessor {
         chain: Chain,
         token_address: &str,
         token_symbol: &str,
-        flow_type: &str,
+        _flow_type: &str,
         amount_usd: f64,
         description: &str,
     ) -> Option<Signal> {
@@ -545,9 +544,13 @@ impl SignalProcessor {
             }
         }
 
-        // 获取代币信息并计算风险
-        let (score, level) = match self.gmgn.get_token_info(token_address, chain).await {
-            Ok(token) => {
+        // 获取代币信息并计算风险 (使用 DataAggregator)
+        let (score, level) = match self
+            .data_aggregator
+            .get_token_info(token_address, chain)
+            .await
+        {
+            Ok((token, _source)) => {
                 // 简化的风险分析
                 let analysis = TokenRiskAnalysis {
                     liquidity_usd: token.market_cap * 0.1, // 估算

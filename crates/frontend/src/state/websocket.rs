@@ -173,11 +173,22 @@ impl WebSocketManager {
     fn handle_message(state: &WsState, msg: WsMessage) {
         match msg {
             WsMessage::NewSignal(signal) => {
-                log::info(&format!("New signal received: {} - {}", signal.token_symbol, signal.signal_type));
+                log::info(&format!(
+                    "New signal received: {} - {}",
+                    signal.token_symbol, signal.signal_type
+                ));
                 state.add_signal(signal);
             }
-            WsMessage::PriceUpdate { token_address, chain, price, change_24h: _ } => {
-                log::info(&format!("Price update: {} on {:?} = ${:.6}", token_address, chain, price));
+            WsMessage::PriceUpdate {
+                token_address,
+                chain,
+                price,
+                change_24h: _,
+            } => {
+                log::info(&format!(
+                    "Price update: {} on {:?} = ${:.6}",
+                    token_address, chain, price
+                ));
                 // TODO: 更新价格缓存
             }
             WsMessage::Ping => {
@@ -206,7 +217,11 @@ impl WebSocketManager {
         state.connection_state.set(WsConnectionState::Reconnecting);
         state.reconnect_attempts.update(|a| *a += 1);
 
-        log::info(&format!("Scheduling reconnect in {}ms (attempt {})", delay, attempts + 1));
+        log::info(&format!(
+            "Scheduling reconnect in {}ms (attempt {})",
+            delay,
+            attempts + 1
+        ));
 
         let timeout = Timeout::new(delay, move || {
             let new_manager = WebSocketManager::new(state.clone());
@@ -220,7 +235,9 @@ impl WebSocketManager {
     pub fn disconnect(&self) {
         *self.heartbeat_interval.borrow_mut() = None;
         *self.reconnect_timeout.borrow_mut() = None;
-        self.state.connection_state.set(WsConnectionState::Disconnected);
+        self.state
+            .connection_state
+            .set(WsConnectionState::Disconnected);
     }
 }
 
